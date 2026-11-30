@@ -24,6 +24,9 @@ type fakeSource struct {
 
 	// Optional KVM config. If nil, a KVMConfig with all actions disabled is returned (same as a missing 'kvm' section).
 	kvmConfig *KVMConfig
+
+	// Optional packages config. If nil, a PackagesConfig with no packages to install is returned (same as a missing 'packages' section).
+	packagesConfig *PackagesConfig
 }
 
 func (f *fakeSource) GetBeforeScript(ctx context.Context) ([]string, error) {
@@ -48,6 +51,14 @@ func (f *fakeSource) GetKVMConfig(ctx context.Context) (*KVMConfig, error) {
 	}
 
 	return f.kvmConfig, nil
+}
+
+func (f *fakeSource) GetPackagesConfig(ctx context.Context) (*PackagesConfig, error) {
+	if f.packagesConfig == nil {
+		return &PackagesConfig{}, nil
+	}
+
+	return f.packagesConfig, nil
 }
 
 // writeTestFile ensures the parent directory of 'path' exists and writes 'content' to 'path'.

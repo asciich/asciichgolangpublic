@@ -34,6 +34,12 @@ hostname: host.example.com
 before_script:
   - echo hello world
 hostname: host.example.com
+packages:
+  system:
+    install:
+      - curl
+      - htop
+      - git
 kvm:
   start: true
   enable: true
@@ -56,36 +62,69 @@ services:
 
 ### Reference: `host.yaml`
 
-| Field                                         | Type       | Required | Default | Description                                                               |
-|-----------------------------------------------|------------|:--------:|:-------:|---------------------------------------------------------------------------|
-| `before_script`                               | `[]string` |    ❌    |         | Shell commands executed before any change is applied to the host.         |
-| `hostname`                                    | `string`   |    ✅    |         | Fully qualified hostname of the host.                                     |
-| `kvm`                                         | `object`   |    ❌    |         | KVM configuration of the host.                                            |
-| `kvm.start`                                   | `bool`     |    ❌    | `false` | Install the KVM packages and ensure `libvirtd` is running.                |
-| `kvm.enable`                                  | `bool`     |    ❌    | `false` | Install the KVM packages and ensure `libvirtd` is started on boot.        |
-| `network`                                     | `object`   |    ❌    |         | Network configuration of the host.                                        |
-| `network.interfaces`                          | `list`     |    ❌    |         | Desired configuration of network interfaces (network cards).              |
-| `network.interfaces[].name`                   | `string`   |    ✅    |         | Name of the network card, e.g. `enp0` (max. 15 characters).               |
-| `network.interfaces[].layer2_bridge`          | `string`   |    ❌    |         | Layer 2 bridge to create with this network card attached, e.g. `br0`.    |
-| `network.interfaces[].deactivate_offloading`  | `bool`     |    ❌    | `false` | Deactivate TSO/GSO/GRO/LRO offloading for this network card.              |
+| Field                                         | Type       | Required | Default | Description                                                                                     |
+|-----------------------------------------------|------------|:--------:|:-------:|-------------------------------------------------------------------------------------------------|
+| `before_script`                               | `[]string` |    ❌    |         | Shell commands executed after the packages are installed and before the hostname, network, KVM and docker compose are applied. |
+| `hostname`                                    | `string`   |    ✅    |         | Fully qualified hostname of the host.                                                           |
+| `packages`                                    | `object`   |    ❌    |         | Package configuration of the host.                                                              |
+| `packages.system`                             | `object`   |    ❌    |         | Packages managed by the system-wide package manager of the host (`apt-get`, `pacman` or `yay`). |
+| `packages.system.install`                     | `[]string` |    ❌    |         | Packages that must be installed. Already installed packages are left untouched.                 |
+| `kvm`                                         | `object`   |    ❌    |         | KVM configuration of the host.                                                                  |
+| `kvm.start`                                   | `bool`     |    ❌    | `false` | Install the KVM packages and ensure `libvirtd` is running.                                      |
+| `kvm.enable`                                  | `bool`     |    ❌    | `false` | Install the KVM packages and ensure `libvirtd` is started on boot.                              |
+| `network`                                     | `object`   |    ❌    |         | Network configuration of the host.                                                              |
+| `network.interfaces`                          | `list`     |    ❌    |         | Desired configuration of network interfaces (network cards).                                    |
+| `network.interfaces[].name`                   | `string`   |    ✅    |         | Name of the network card, e.g. `enp0` (max. 15 characters).                                     |
+| `network.interfaces[].layer2_bridge`          | `string`   |    ❌    |         | Layer 2 bridge to create with this network card attached, e.g. `br0`.                           |
+| `network.interfaces[].deactivate_offloading`  | `bool`     |    ❌    | `false` | Deactivate TSO/GSO/GRO/LRO offloading for this network card.                                    |
 
 ## Order of a reconcile run
 
 1. Read and validate the whole config (`host.yaml` and `docker_compose/`). If it's invalid, nothing is executed or changed.
-2. Check root privileges if `kvm.start` or `kvm.enable` is set. If they are missing, nothing is executed or changed.
-3. Run `before_script`. If an entry fails, no change is applied.
-4. Apply `hostname`.
-5. Reconcile `network.interfaces`.
-6. Reconcile `kvm`.
-7. Reconcile the `docker_compose/` deployments (one after the other).
+2. Check root privileges if `packages.system.install` is not empty, or if `kvm.start` or `kvm.enable` is set. If they are missing, nothing is executed or changed.
+3. Reconcile `packages`. If a package can't be installed, the following steps are not executed.
+4. Run `before_script`. If an entry fails, the following steps are not executed.
+5. Apply `hostname`.
+6. Reconcile `network.interfaces`.
+7. Reconcile `kvm`.
+8. Reconcile the `docker_compose/` deployments (one after the other).
+
+### `packages.system.install`
+
+Installs packages using the system-wide package manager of the host:
+
+- The entries are package names exactly as the package manager knows them, e.g. `curl` or `git`.
+- The package manager is detected automatically:
+    - `apt-get` (Debian/Ubuntu)
+    - `pacman`/`yay` (Arch Linux). `yay` is preferred if it is available.
+- First, every entry is checked against the packages that are already installed on the host. This check works offline.
+- The package index is refreshed (`apt-get update`, `pacman -Sy` or `yay -Sy`) **only if at least one package is missing**. If all packages are already installed, the index is not refreshed and no network access is needed.
+- ⚠️ On Arch Linux the index refresh runs `pacman -Sy` (or `yay -Sy`). If the host is not updated regularly, installing a package this way can leave the system partially upgraded.
+- Only the missing packages are installed, non-interactively. Already installed packages are left untouched.
+- Package names can differ between distributions. Use `before_script` or separate host configs if you manage mixed distributions.
+- Packages are installed **first**: **before** `before_script`, `hostname`, `network`, `kvm` and `docker_compose/`. Therefore `before_script` can already use the installed packages (e.g. `curl`), and a package that a later step needs, such as `docker.io` for the compose deployments, can be installed here.
+- ⚠️ Because the packages are installed before `before_script` runs, `before_script` can't be used to prepare the package sources (e.g. to add an apt repository or a keyring) for them.
+- If a package is also installed by `kvm`, nothing happens twice (idempotent).
+- If the index refresh or the installation fails, for example because a package does not exist, the run stops with an error. The steps after it (`before_script`, `hostname`, `network`, `kvm`, `docker_compose/`) are not executed.
+- Idempotent: A run where every package is already installed changes nothing and does not touch the network.
+
+Example:
+
+```yaml
+packages:
+  system:
+    install:
+      - curl
+      - htop
+```
 
 ### `before_script`
 
-- The entries are executed in the given order on the host.
+- The entries are executed in the given order on the host, after the packages of `packages.system.install` are installed.
 - Every entry runs in its own `bash -e -o pipefail -c <entry>`:
     - Multi-line entries (YAML block scalar `|`) stop at the first failing command.
     - Shell state (e.g. `cd`, exported variables) is **not** shared between entries.
-- Execution stops at the first failing entry and the host is left untouched.
+- Execution stops at the first failing entry. The following steps (`hostname`, `network`, `kvm`, `docker_compose/`) are not applied. The packages are already installed at this point.
 - The entries run with the privileges of the hostreconciler process.
 
 ⚠️ `before_script` is executed on **every** reconcile run. Write the commands in an idempotent way (e.g. `mkdir -p` instead of `mkdir`).
@@ -153,7 +192,10 @@ Every deployment is reconciled using `UpByComposeYamlPath` of [commandexecutordo
 
 - Linux.
 - `bash` (only if `before_script` is configured).
-- Root privileges (only if at least one network interface has `layer2_bridge` or `deactivate_offloading: true`, or if `kvm.start` or `kvm.enable` is `true`).
+- Root privileges (only if `packages.system.install` is not empty, or at least one network interface has `layer2_bridge` or `deactivate_offloading: true`, or `kvm.start` or `kvm.enable` is `true`).
+- `packages.system.install`:
+    - A supported package manager (`apt-get`, `pacman` or `yay`).
+    - Access to the package servers, but only if at least one package is missing.
 - `layer2_bridge`: An active and enabled `systemd-networkd`.
 - `deactivate_offloading`: systemd/udev (existing `/etc/systemd/network/` directory).
 - `kvm`:
@@ -167,13 +209,16 @@ Every deployment is reconciled using `UpByComposeYamlPath` of [commandexecutordo
 Performed for the whole config before anything is executed or changed:
 
 - `before_script` contains no empty entries.
+- `packages.system.install` contains no empty entries.
+- `packages.system.install` contains no duplicates.
+- Every package name in `packages.system.install` contains no whitespace and does not start with `-`, so it can't be read as a command-line option.
 - `name` is set and is a valid interface name.
 - A network interface is defined only once.
 - `layer2_bridge` (if set) is a valid interface name and differs from `name`.
 - A layer 2 bridge is used by only one network interface.
 - Nested bridges (a configured `layer2_bridge` also listed as `name`) are not supported.
 - `kvm.start` and `kvm.enable` (if set) are booleans.
-- Root privileges are available if `kvm.start` or `kvm.enable` is `true`.
+- Root privileges are available if `packages.system.install` is not empty, or if `kvm.start` or `kvm.enable` is `true`.
 - Every deployment directory name is a valid docker compose project name.
 - Every deployment directory contains exactly one compose file which is valid YAML.
 - A top level `name` in a compose file (if set) equals its deployment directory name.
@@ -181,6 +226,7 @@ Performed for the whole config before anything is executed or changed:
 
 ℹ️ Reconciliation is **additive**:
 
+- Removing a package from `packages.system.install` (or the whole `packages` section) does **not** uninstall it.
 - Removing `layer2_bridge` (or the whole entry) does **not** remove the bridge from the host.
 - Removing `deactivate_offloading` or setting it to `false` does **not** reactivate offloading.
 - Removing `kvm.start` or setting it to `false` does **not** stop `libvirtd`.

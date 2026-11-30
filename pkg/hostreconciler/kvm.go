@@ -10,7 +10,7 @@ import (
 )
 
 // checkKVMPrivileges returns an error if at least one KVM action is configured but the process is not running as root.
-// Called before the before_script and any change is applied, so the host is never left in a half applied state.
+// Called before the packages are installed and before any other change is applied, so the host is never left in a half applied state.
 func checkKVMPrivileges(ctx context.Context, kvmConfig *KVMConfig) error {
 	if kvmConfig == nil {
 		return tracederrors.TracedErrorNil("kvmConfig")

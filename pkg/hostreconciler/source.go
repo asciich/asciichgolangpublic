@@ -14,7 +14,8 @@ type Source interface {
 	// Returns an empty slice (and no error) if no network interfaces are configured.
 	GetNetworkInterfaces(ctx context.Context) ([]NetworkInterface, error)
 
-	// GetBeforeScript returns the shell commands to execute before any change is applied to the host.
+	// GetBeforeScript returns the shell commands to execute after the packages are installed
+	// and before the hostname, network, KVM and docker compose are applied to the host.
 	// Returns an empty slice (and no error) if no before_script is configured.
 	GetBeforeScript(ctx context.Context) ([]string, error)
 
@@ -25,4 +26,8 @@ type Source interface {
 	// GetKVMConfig returns the desired KVM configuration of the host.
 	// Returns a non nil KVMConfig with all actions disabled (and no error) if no kvm section is configured.
 	GetKVMConfig(ctx context.Context) (*KVMConfig, error)
+
+	// GetPackagesConfig returns the desired package configuration of the host.
+	// Returns a non nil PackagesConfig with no packages to install (and no error) if no packages section is configured.
+	GetPackagesConfig(ctx context.Context) (*PackagesConfig, error)
 }

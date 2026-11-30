@@ -17,7 +17,11 @@ import (
 // If the source fails or returns an invalid state, the host is left untouched.
 //
 // The following steps are performed in this order:
-// - Runs the 'before_script' entries. If one fails, no change is applied to the host.
+// - Reconciles the desired packages:
+//   - Installs missing system packages using the detected system-wide package manager.
+//
+// - Runs the 'before_script' entries. The packages are already installed at this point.
+// If one entry fails, the following steps are not applied to the host.
 // - Applies the desired hostname.
 // - Reconciles all desired network interfaces:
 //   - Deactivates offloading if requested (see networkcardutils.DeactivateOffloading).
@@ -29,14 +33,14 @@ import (
 //
 // - Ensures all services of the docker compose projects are up (one project after the other).
 //
-// Reconciliation is additive: Removed bridges, offloading settings, KVM settings or whole docker compose projects are NOT reverted.
+// Reconciliation is additive: Removed packages, bridges, offloading settings, KVM settings or whole docker compose projects are NOT reverted.
 // Services removed from an existing docker compose file are removed (orphans).
 //
 // Only changes which differ from the desired state are applied, so it is safe
 // to call this function repeatedly (idempotent). Exception: The 'before_script' entries
 // are executed on every call and must be idempotent themselves.
 //
-// Requires root privileges if changes need to be applied, at least one network interface action or at least one KVM action is configured.
+// Requires root privileges if packages are to be installed, at least one network interface action or at least one KVM action is configured.
 // Requires access to the docker daemon if at least one docker compose project is configured.
 func ReconcileOnce(ctx context.Context, source Source, options *hostreconcileroptions.RunOptions) error {
 	if source == nil {
@@ -88,6 +92,20 @@ func ReconcileOnce(ctx context.Context, source Source, options *hostreconcilerop
 		return tracederrors.TracedError("source returned a nil KVM config")
 	}
 
+	packagesConfig, err := source.GetPackagesConfig(ctx)
+	if err != nil {
+		return err
+	}
+
+	if packagesConfig == nil {
+		return tracederrors.TracedError("source returned a nil packages config")
+	}
+
+	err = validatePackagesInstall(packagesConfig.System.Install)
+	if err != nil {
+		return err
+	}
+
 	dockerComposeProjects, err := source.GetDockerComposeProjects(ctx)
 	if err != nil {
 		return err
@@ -98,13 +116,25 @@ func ReconcileOnce(ctx context.Context, source Source, options *hostreconcilerop
 		return err
 	}
 
-	// Check privileges before the before_script and any change is applied:
+	// Check privileges before any change is applied:
 	err = checkKVMPrivileges(ctx, kvmConfig)
 	if err != nil {
 		return err
 	}
 
-	// Run the before_script before any change is applied:
+	err = checkPackagesPrivileges(ctx, packagesConfig)
+	if err != nil {
+		return err
+	}
+
+	// Packages are installed first, so the before_script and all later steps
+	// (e.g. 'docker.io' for the compose deployments) can rely on them:
+	err = reconcilePackages(ctx, packagesConfig)
+	if err != nil {
+		return err
+	}
+
+	// Run the before_script after the packages are installed and before the remaining changes are applied:
 	err = runBeforeScript(ctx, beforeScript)
 	if err != nil {
 		return err

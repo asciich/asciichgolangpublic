@@ -7,7 +7,6 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
-
 type CommandExecutorHeadscale struct {
 	commandExecutor commandexecutorinterfaces.CommandExecutor
 }

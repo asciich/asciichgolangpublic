@@ -38,6 +38,10 @@ func (s *kvmTestSource) GetKVMConfig(ctx context.Context) (*hostreconciler.KVMCo
 	return s.kvmConfig, nil
 }
 
+func (s *kvmTestSource) GetPackagesConfig(ctx context.Context) (*hostreconciler.PackagesConfig, error) {
+	return &hostreconciler.PackagesConfig{}, nil
+}
+
 func Test_ReconcileOnce_KVM(t *testing.T) {
 	ctx := context.Background()
 

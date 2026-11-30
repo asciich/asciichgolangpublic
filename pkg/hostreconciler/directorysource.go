@@ -354,3 +354,23 @@ func (d *DirectorySource) GetKVMConfig(ctx context.Context) (*KVMConfig, error) 
 
 	return &ret, nil
 }
+
+// GetPackagesConfig returns the desired package configuration read from the 'packages' section of the host.yaml file.
+// Returns a PackagesConfig with no packages to install (and no error) if no packages section is configured.
+func (d *DirectorySource) GetPackagesConfig(ctx context.Context) (*PackagesConfig, error) {
+	config, err := d.readHostConfig(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	// Return a copy so callers can not modify the parsed config.
+	ret := &PackagesConfig{
+		System: SystemPackagesConfig{
+			Install: append([]string{}, config.Packages.System.Install...),
+		},
+	}
+
+	logging.LogInfoByCtxf(ctx, "Read '%d' packages to install from '%s'.", len(ret.System.Install), HostConfigFileName)
+
+	return ret, nil
+}

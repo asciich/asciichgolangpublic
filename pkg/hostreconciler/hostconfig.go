@@ -13,14 +13,69 @@ const HostConfigFileName = "host.yaml"
 
 // hostConfig represents the content of the host.yaml file.
 type hostConfig struct {
-	// Optional shell commands executed before any change is applied to the host.
+	// Optional shell commands executed after the packages are installed
+	// and before the hostname, network, KVM and docker compose are applied.
 	BeforeScript []string `yaml:"before_script"`
 
-	Hostname string        `yaml:"hostname"`
-	Network  networkConfig `yaml:"network"`
+	// Optional package configuration.
+	// The packages are installed before the 'before_script' is executed.
+	Packages PackagesConfig `yaml:"packages"`
+
+	Hostname string `yaml:"hostname"`
+
+	Network networkConfig `yaml:"network"`
 
 	// Optional KVM configuration.
 	KVM KVMConfig `yaml:"kvm"`
+}
+
+// PackagesConfig is the desired package configuration of the host.
+//
+// It represents the optional 'packages' section of the host.yaml file
+// and is returned by Source.GetPackagesConfig.
+type PackagesConfig struct {
+	// Packages managed by the system-wide package manager of the host.
+	System SystemPackagesConfig `yaml:"system"`
+}
+
+// SystemPackagesConfig represents the optional 'packages.system' section of the host.yaml file.
+type SystemPackagesConfig struct {
+	// Package names that must be installed using the system-wide package manager
+	// of the host (e.g. 'curl' or 'git').
+	// Already installed packages are left untouched.
+	Install []string `yaml:"install"`
+}
+
+// hasActions returns true if at least one change is configured for the packages.
+func (p *PackagesConfig) hasActions() bool {
+	return len(p.System.Install) > 0
+}
+
+// validatePackagesInstall returns an error if a package name in 'install' is empty, contains whitespace, starts with '-' or is defined more than once.
+// An empty list is valid.
+func validatePackagesInstall(install []string) error {
+	seen := map[string]bool{}
+
+	for i, name := range install {
+		if strings.TrimSpace(name) == "" {
+			return tracederrors.TracedErrorf("Entry '%d' in 'packages.system.install' is empty.", i)
+		}
+
+		if strings.ContainsAny(name, " \t\n\r") {
+			return tracederrors.TracedErrorf("Package name '%s' in 'packages.system.install' contains whitespace.", name)
+		}
+
+		if strings.HasPrefix(name, "-") {
+			return tracederrors.TracedErrorf("Package name '%s' in 'packages.system.install' must not start with '-', so it can't be read as a command-line option.", name)
+		}
+
+		if seen[name] {
+			return tracederrors.TracedErrorf("Package '%s' is defined more than once in 'packages.system.install'.", name)
+		}
+		seen[name] = true
+	}
+
+	return nil
 }
 
 // networkConfig represents the optional 'network' section of the host.yaml file.

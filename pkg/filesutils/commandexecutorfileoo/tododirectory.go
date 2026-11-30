@@ -90,4 +90,3 @@ func (d *Directory) GetHostDescription() (hostDescription string, err error) {
 
 	return commandExecutor.GetHostDescription()
 }
-
