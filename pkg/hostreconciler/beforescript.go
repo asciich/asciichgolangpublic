@@ -12,11 +12,16 @@ import (
 
 // runBeforeScript executes every entry of 'beforeScript' on localhost in the given order.
 //
+// The before_script runs after the packages of 'packages.system.install' are installed
+// and before the hostname, network, KVM and docker compose are applied.
+//
 // Every entry is executed in its own 'bash -e -o pipefail -c <entry>':
 //   - Multi line entries (YAML block scalar '|') stop at the first failing command.
 //   - Shell state (e.g. 'cd' or exported variables) is NOT shared between entries.
 //
 // Execution stops at the first failing entry and its error is returned.
+// The following steps (hostname, network, KVM and docker compose) are then not applied.
+// The packages are already installed at this point.
 //
 // The entries are executed with the privileges of the current process.
 //

@@ -161,7 +161,7 @@ func Test_HandleFluxResources(t *testing.T) {
 	var grCreateCounter, grUpdateCounter, grDeleteCounter atomic.Int32 // gr for GitRepository
 	var kuCreateCounter, kuUpdateCounter, kuDeleteCounter atomic.Int32 // ku for Kustomization
 	var hrCreateCounter, hrUpdateCounter, hrDeleteCounter atomic.Int32 // hr for HelmRelease
-	ctxWatch, cancel := context.WithCancel(ctx)                       // ensure we can cancel the watching
+	ctxWatch, cancel := context.WithCancel(ctx)                        // ensure we can cancel the watching
 	defer cancel()
 
 	// Start watching the GitRepository

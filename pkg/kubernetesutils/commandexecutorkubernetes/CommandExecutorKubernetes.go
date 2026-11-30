@@ -1003,7 +1003,6 @@ func buildPodOverrides(podName string, options *kubernetesparameteroptions.Kuber
 	return string(overrides), nil
 }
 
-
 func (c *CommandExecutorKubernetes) ReadSecret(ctx context.Context, namespaceName string, secretName string) (map[string][]byte, error) {
 	contextName, err := c.GetCachedKubectlContext(ctx)
 	if err != nil {
