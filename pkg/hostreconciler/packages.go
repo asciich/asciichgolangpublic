@@ -38,9 +38,11 @@ func checkPackagesPrivileges(ctx context.Context, packagesConfig *PackagesConfig
 // reconcilePackages installs the missing packages of 'packages.system.install'
 // using the detected system-wide package manager of the host.
 //
-//   - Already installed packages are detected first (offline check).
+// The entries are package names or 'https' URLs of package files (see the packagemanager package):
+//   - Already installed packages are detected first. For URLs the package name and version are taken
+//     from the file name, so nothing is downloaded if the package is installed already.
 //   - The package index is refreshed only if at least one package is missing.
-//   - Only the missing packages are installed.
+//   - Only missing packages are installed: first the packages given by name, then the package files.
 //
 // Nothing is done if every package is already installed (idempotent).
 func reconcilePackages(ctx context.Context, packagesConfig *PackagesConfig) error {
@@ -52,44 +54,34 @@ func reconcilePackages(ctx context.Context, packagesConfig *PackagesConfig) erro
 		return nil
 	}
 
-	logging.LogInfoByCtxf(ctx, "Reconcile '%d' system packages started.", len(packagesConfig.System.Install))
+	entries := packagesConfig.System.Install
+
+	logging.LogInfoByCtxf(ctx, "Reconcile '%d' system packages started.", len(entries))
 
 	commandExecutor := commandexecutorexecoo.Exec()
 
-	missing := []string{}
-	for _, name := range packagesConfig.System.Install {
-		installed, err := packagemanager.IsPackageInstalled(ctx, commandExecutor, name)
-		if err != nil {
-			return err
-		}
-
-		if installed {
-			logging.LogInfoByCtxf(ctx, "Package '%s' is already installed.", name)
-			continue
-		}
-
-		missing = append(missing, name)
+	installed, err := packagemanager.IsPackagesInstalled(ctx, commandExecutor, entries)
+	if err != nil {
+		return err
 	}
 
-	if len(missing) == 0 {
+	if installed {
 		logging.LogInfoByCtxf(ctx, "Reconcile system packages finished. All packages are already installed.")
 		return nil
 	}
 
-	logging.LogInfoByCtxf(ctx, "Missing packages to install: '%v'.", missing)
-
 	// The index is only refreshed if something is missing, so a run with nothing to do needs no network.
-	err := packagemanager.UpdateDatabase(ctx, commandExecutor, &packagemanageroptions.UpdateDatabaseOptions{})
+	err = packagemanager.UpdateDatabase(ctx, commandExecutor, &packagemanageroptions.UpdateDatabaseOptions{})
 	if err != nil {
 		return err
 	}
 
-	err = packagemanager.InstallPackages(ctx, commandExecutor, missing, &packagemanageroptions.InstallPackageOptions{})
+	err = packagemanager.InstallPackages(ctx, commandExecutor, entries, &packagemanageroptions.InstallPackageOptions{})
 	if err != nil {
 		return err
 	}
 
-	logging.LogInfoByCtxf(ctx, "Reconcile system packages finished. Installed '%d' packages.", len(missing))
+	logging.LogInfoByCtxf(ctx, "Reconcile system packages finished.")
 
 	return nil
 }
