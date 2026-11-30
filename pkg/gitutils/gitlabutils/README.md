@@ -4,7 +4,7 @@ Utilities for working with GitLab, part of the [`gitutils`](../README.md) packag
 
 ## Specifications
 
-For specifications see [gitutils.spec.md](../gitutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [gitutils.spec.md](../gitutils.spec.md).
 
 ## Usage
 

@@ -1,6 +1,7 @@
 package dockerutils_test
 
 import (
+	"sort"
 	"testing"
 	"time"
 
@@ -53,9 +54,42 @@ func TestDocker_GetHostDescription(t *testing.T) {
 }
 
 func Test_ListContainerNames(t *testing.T) {
-	list, err := dockerutils.ListContainerNames(getCtx())
-	require.NoError(t, err)
-	require.NotNil(t, list)
+	tests := []struct {
+		implementationName string
+	}{
+		{"commandExecutorDocker"},
+		{"nativeDocker"},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			testutils.MustFormatAsTestname(tt),
+			func(t *testing.T) {
+				ctx := getCtx()
+				docker := getDockerImplementationByName(tt.implementationName)
+
+				t.Run("returns alphabetically sorted names", func(t *testing.T) {
+					containerNames, err := docker.ListContainerNames(ctx)
+					require.NoError(t, err)
+					require.NotNil(t, containerNames)
+
+					// The output has to be sorted to be deterministic:
+					require.True(t, sort.StringsAreSorted(containerNames))
+				})
+			},
+		)
+	}
+}
+
+func Test_ListContainerNames_ConvenienceFunction(t *testing.T) {
+	t.Run("returns alphabetically sorted names", func(t *testing.T) {
+		containerNames, err := dockerutils.ListContainerNames(getCtx())
+		require.NoError(t, err)
+		require.NotNil(t, containerNames)
+
+		// The output has to be sorted to be deterministic:
+		require.True(t, sort.StringsAreSorted(containerNames))
+	})
 }
 
 func Test_PullContainerImage(t *testing.T) {

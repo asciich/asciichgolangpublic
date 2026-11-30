@@ -14,4 +14,4 @@ All functions in this package are also available as convenience functions in the
 
 ## Specifications
 
-For specifications see [gitutils.spec.md](../gitutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [gitutils.spec.md](../gitutils.spec.md).

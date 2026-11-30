@@ -10,4 +10,4 @@ This package is part of the [`gitutils`](../README.md) package hierarchy.
 
 ## Specifications
 
-For specifications see [gitutils.spec.md](../gitutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [gitutils.spec.md](../gitutils.spec.md).

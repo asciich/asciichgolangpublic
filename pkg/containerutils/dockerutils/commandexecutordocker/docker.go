@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -449,6 +450,10 @@ func (c *CommandExecutorDocker) ListContainerNames(ctx context.Context) ([]strin
 
 		names = append(names, name)
 	}
+
+	sort.Strings(names)
+
+	logging.LogInfoByCtxf(ctx, "Listed '%d' container names.", len(names))
 
 	return names, nil
 }

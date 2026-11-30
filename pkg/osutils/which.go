@@ -13,7 +13,7 @@ import (
 // Returns the absolute path to the executable if found.
 // Returns ErrExecutableNotFound if the command is not found.
 // This is a Go-native implementation of the Unix 'which' command.
-// This function uses os/exec directly as specified in constitution.md.
+// This function uses os/exec directly as specified in AGENTS.md.
 func Which(command string) (string, error) {
 	if command == "" {
 		return "", tracederrors.TracedErrorEmptyString("command")

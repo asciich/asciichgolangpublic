@@ -2,7 +2,7 @@
 
 This are the specifications for the [`commandexecutor` package](README.md).
 
-This document extends the [constitution.md](/constitution.md).
+This document extends the [AGENTS.md](/AGENTS.md).
 
 ## Implementation
 
@@ -29,4 +29,4 @@ This document extends the [constitution.md](/constitution.md).
 ## Tests
 
 - All implementations should be tested to ensure they behave consistently.
-- Use the patterns described in [constitution.md](/constitution.md) for cross-implementation testing.
+- Use the patterns described in [AGENTS.md](/AGENTS.md) for cross-implementation testing.

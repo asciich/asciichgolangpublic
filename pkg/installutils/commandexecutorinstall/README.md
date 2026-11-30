@@ -8,7 +8,7 @@ This package is part of the [`installutils`](../README.md) package hierarchy.
 
 This is the **commandexecutor** implementation that uses shell commands via the [`commandexecutor`](../../commandexecutor/README.md) interface. This allows execution on remote machines.
 
-For local execution using native Go libraries, a `nativeinstall` package should be created following the patterns in [constitution.md](/constitution.md).
+For local execution using native Go libraries, a `nativeinstall` package should be created following the patterns in [AGENTS.md](/AGENTS.md).
 
 ## Functions
 
