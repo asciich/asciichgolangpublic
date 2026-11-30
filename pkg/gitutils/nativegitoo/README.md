@@ -12,4 +12,4 @@ This package provides an object-oriented API for Git operations. It wraps the pr
 
 ## Specifications
 
-For specifications see [gitutils.spec.md](../gitutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [gitutils.spec.md](../gitutils.spec.md).

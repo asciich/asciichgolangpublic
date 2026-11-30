@@ -4,7 +4,7 @@ Generic implementations for the [`gitutils`](../README.md) package.
 
 ## Specifications
 
-For specifications see [gitutils.spec.md](../gitutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [gitutils.spec.md](../gitutils.spec.md).
 
 ## Usage
 

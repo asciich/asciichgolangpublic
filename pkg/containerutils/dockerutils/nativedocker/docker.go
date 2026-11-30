@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/netip"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -314,6 +315,10 @@ func (d *Docker) ListContainerNames(ctx context.Context) ([]string, error) {
 			names = append(names, name)
 		}
 	}
+
+	sort.Strings(names)
+
+	logging.LogInfoByCtxf(ctx, "Listed '%d' container names.", len(names))
 
 	return names, nil
 }

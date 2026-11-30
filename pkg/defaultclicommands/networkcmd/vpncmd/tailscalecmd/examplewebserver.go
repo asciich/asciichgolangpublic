@@ -4,9 +4,12 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/mustutils"
 	"github.com/asciich/asciichgolangpublic/pkg/netutils/vpnutils/tailscaleutils/nativetailscalehttpserver"
@@ -26,7 +29,9 @@ func NewExampleWebserverCmd() *cobra.Command {
 The webserver will be reachable under the current --hostname for other connected tailscale clients:
 	http://hostname/hello
 
-For the authentication the preauth key from the env var '` + tailscalegeneric.PREAUTH_KEY_ENV_VAR_NAME + `' is used.
+For the authentication the preauth key is used:
+	* If the env var '` + tailscalegeneric.PREAUTH_KEY_ENV_VAR_NAME + `' points to a file, the preauth key is read from this file.
+	* Otherwise the preauth key is taken from the env var '` + tailscalegeneric.PREAUTH_KEY_ENV_VAR_NAME + `' itself.
 `,
 		Run: func(cmd *cobra.Command, args []string) {
 			ctx := contextutils.GetVerbosityContextByCobraCmd(cmd)
@@ -52,6 +57,11 @@ For the authentication the preauth key from the env var '` + tailscalegeneric.PR
 			}
 
 			preauthKey := os.Getenv(tailscalegeneric.PREAUTH_KEY_ENV_VAR_NAME)
+			if keyFilePath := strings.TrimSpace(preauthKey); keyFilePath != "" && mustutils.Must(nativefiles.Exists(ctx, keyFilePath)) {
+				logging.LogInfoByCtxf(ctx, "PreAuth key is read from file '%s', as set by env var '%s'.", keyFilePath, tailscalegeneric.PREAUTH_KEY_ENV_VAR_NAME)
+				preauthKey = strings.TrimSpace(mustutils.Must(nativefiles.ReadAsString(ctx, keyFilePath, &filesoptions.ReadOptions{})))
+			}
+
 			if preauthKey == "" {
 				logging.LogFatalf("Please export the PreAuth key as '%s'.", tailscalegeneric.PREAUTH_KEY_ENV_VAR_NAME)
 			}

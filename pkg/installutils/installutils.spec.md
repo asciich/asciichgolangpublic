@@ -2,7 +2,7 @@
 
 This are the specifications for the [`installutils` package](README.md).
 
-This document extends the [constitution.md](/constitution.md).
+This document extends the [AGENTS.md](/AGENTS.md).
 
 ## documentation
 

@@ -16,4 +16,4 @@ All functions in this package take an additional `commandExecutor` parameter com
 
 ## Specifications
 
-For specifications see [sshutils.spec.md](../sshutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [sshutils.spec.md](../sshutils.spec.md).

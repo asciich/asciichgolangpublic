@@ -12,4 +12,4 @@ For the native object-oriented implementation, see [`nativegitoo`](../nativegito
 
 ## Specifications
 
-For specifications see [gitutils.spec.md](../gitutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [gitutils.spec.md](../gitutils.spec.md).

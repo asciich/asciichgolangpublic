@@ -12,4 +12,4 @@ For the native object-oriented implementation, see [`tempfilesoo`](../tempfileso
 
 ## Specifications
 
-For specifications see [filesutils.spec.md](../filesutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [filesutils.spec.md](../filesutils.spec.md).

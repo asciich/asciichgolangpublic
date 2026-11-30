@@ -12,8 +12,6 @@ import (
 )
 
 func NewCreateBucketCmd(options *miniocmdoptions.MinioCmdOptions) *cobra.Command {
-	var publicReadable bool
-
 	const short = "Create a new bucket."
 
 	cmd := &cobra.Command{
@@ -32,6 +30,8 @@ Usage:
 
 			bucketName := args[0]
 
+			publicReadable := mustutils.Must(cmd.Flags().GetBool("public-readable"))
+
 			createOptions := &s3options.CreateBucketOptions{
 				PublicReadable: publicReadable,
 			}
@@ -42,7 +42,7 @@ Usage:
 		},
 	}
 
-	cmd.Flags().BoolVar(&publicReadable, "public-readable", false, "Make the bucket public readable")
+	cmd.Flags().Bool("public-readable", false, "Make the bucket public readable")
 
 	return cmd
 }

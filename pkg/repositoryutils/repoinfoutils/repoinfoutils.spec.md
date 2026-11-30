@@ -1,5 +1,9 @@
 # repoinfoutils specifications
 
+This are the specifications for the [`repoinfoutils` package](README.md).
+
+This document extends the [AGENTS.md](/AGENTS.md).
+
 ## Rules
 
 - Either the complete path to the file `.repoinfo.yml`, or the path to the directory containing it (which is usually the repo root) is accepted as `repoInfoPath`.

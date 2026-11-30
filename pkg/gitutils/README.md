@@ -16,7 +16,7 @@ Utilities for working with Git repositories, branches, commits, and tags.
 
 ## Implementation Pattern
 
-This package follows the dual-implementation pattern described in [constitution.md](/constitution.md):
+This package follows the dual-implementation pattern described in [AGENTS.md](/AGENTS.md):
 - [`nativegit`](nativegit/README.md): Uses native Go git libraries for local execution
 - [`commandexecutorgit`](commandexecutorgit/README.md): Uses git shell commands for remote execution
 

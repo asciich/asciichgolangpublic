@@ -31,3 +31,7 @@ echo "It is currently ${temperature} °C in Bern."
 ```
 
 The data is provided by [open-meteo.com](https://open-meteo.com/). It is free for non-commercial use and licensed under CC BY 4.0, so please credit Open-Meteo.
+
+## Specifications
+
+For specifications see [weatherutilscmd.spec.md](weatherutilscmd.spec.md)

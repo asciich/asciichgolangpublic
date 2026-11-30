@@ -14,4 +14,4 @@ All functions in this package are also available as convenience functions in the
 
 ## Specifications
 
-For specifications see [sshutils.spec.md](../sshutils.spec.md) and [constitution.md](/constitution.md).
+For specifications see [sshutils.spec.md](../sshutils.spec.md).
