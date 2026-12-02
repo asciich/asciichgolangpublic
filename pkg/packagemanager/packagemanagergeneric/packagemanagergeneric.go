@@ -9,6 +9,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/commandexecutorfile"
 	"github.com/asciich/asciichgolangpublic/pkg/packagemanager/aptget"
 	"github.com/asciich/asciichgolangpublic/pkg/packagemanager/packagemanageroptions"
+	"github.com/asciich/asciichgolangpublic/pkg/packagemanager/packageurl"
 	"github.com/asciich/asciichgolangpublic/pkg/packagemanager/pacman"
 	"github.com/asciich/asciichgolangpublic/pkg/packagemanager/yay"
 	"github.com/asciich/asciichgolangpublic/pkg/parameteroptions"
@@ -125,8 +126,35 @@ func isCommandAvailable(ctx context.Context, commandExecutor commandexecutorinte
 	return err == nil
 }
 
-// InstallPackages installs packages using the detected package manager
+// InstallPackages installs packages using the detected package manager.
+//
+// The entries are package names or 'https' URLs of package files (see packageurl).
+// The packages given by name are installed first, then the package files in the given order.
+// The URLs are validated before anything is changed.
 func (p *PackageManagerGeneric) InstallPackages(ctx context.Context, packageNames []string, options *packagemanageroptions.InstallPackageOptions) error {
+	names, urls := packageurl.Split(packageNames)
+
+	err := p.validateURLs(urls)
+	if err != nil {
+		return err
+	}
+
+	// An entirely empty list is passed on to the package manager, which returns its error for it.
+	if len(names) > 0 || len(urls) == 0 {
+		err = p.installPackagesByName(ctx, names, options)
+		if err != nil {
+			return err
+		}
+	}
+
+	if len(urls) > 0 {
+		return p.installURLPackages(ctx, urls, options)
+	}
+
+	return nil
+}
+
+func (p *PackageManagerGeneric) installPackagesByName(ctx context.Context, packageNames []string, options *packagemanageroptions.InstallPackageOptions) error {
 	commandExecutor, err := p.GetCommandExecutor()
 	if err != nil {
 		return err
@@ -144,8 +172,38 @@ func (p *PackageManagerGeneric) InstallPackages(ctx context.Context, packageName
 	}
 }
 
-// IsPackagesInstalled returns true when all given packages are installed using the detected package manager
+// IsPackagesInstalled returns true when all given packages are installed using the detected package manager.
+//
+// The entries are package names or 'https' URLs of package files (see packageurl).
+// A package file counts as installed if the package is installed in the version of the file.
 func (p *PackageManagerGeneric) IsPackagesInstalled(ctx context.Context, packageNames []string) (bool, error) {
+	names, urls := packageurl.Split(packageNames)
+
+	err := p.validateURLs(urls)
+	if err != nil {
+		return false, err
+	}
+
+	// An entirely empty list is passed on to the package manager, which returns its error for it.
+	if len(names) > 0 || len(urls) == 0 {
+		installed, err := p.arePackagesInstalledByName(ctx, names)
+		if err != nil {
+			return false, err
+		}
+
+		if !installed {
+			return false, nil
+		}
+	}
+
+	if len(urls) > 0 {
+		return p.areURLPackagesInstalled(ctx, urls)
+	}
+
+	return true, nil
+}
+
+func (p *PackageManagerGeneric) arePackagesInstalledByName(ctx context.Context, packageNames []string) (bool, error) {
 	commandExecutor, err := p.GetCommandExecutor()
 	if err != nil {
 		return false, err
@@ -163,8 +221,19 @@ func (p *PackageManagerGeneric) IsPackagesInstalled(ctx context.Context, package
 	}
 }
 
-// IsPackageInstalled returns true when the given package is installed using the detected package manager
+// IsPackageInstalled returns true when the given package is installed using the detected package manager.
+//
+// The entry is a package name or an 'https' URL of a package file (see packageurl).
 func (p *PackageManagerGeneric) IsPackageInstalled(ctx context.Context, packageName string) (bool, error) {
+	if packageurl.IsURL(packageName) {
+		err := p.validateURLs([]string{packageName})
+		if err != nil {
+			return false, err
+		}
+
+		return p.areURLPackagesInstalled(ctx, []string{packageName})
+	}
+
 	commandExecutor, err := p.GetCommandExecutor()
 	if err != nil {
 		return false, err
@@ -182,8 +251,14 @@ func (p *PackageManagerGeneric) IsPackageInstalled(ctx context.Context, packageN
 	}
 }
 
-// IsPackagesUpdateAvailable returns true when an update is available for at least one of the given packages using the detected package manager
+// IsPackagesUpdateAvailable returns true when an update is available for at least one of the given packages using the detected package manager.
+// Package URLs are not supported.
 func (p *PackageManagerGeneric) IsPackagesUpdateAvailable(ctx context.Context, packageNames []string, options *packagemanageroptions.UpdateDatabaseOptions) (bool, error) {
+	err := rejectURLs(packageNames...)
+	if err != nil {
+		return false, err
+	}
+
 	commandExecutor, err := p.GetCommandExecutor()
 	if err != nil {
 		return false, err
@@ -201,8 +276,14 @@ func (p *PackageManagerGeneric) IsPackagesUpdateAvailable(ctx context.Context, p
 	}
 }
 
-// IsPackageUpdateAvailable returns true when an update is available for the given package using the detected package manager
+// IsPackageUpdateAvailable returns true when an update is available for the given package using the detected package manager.
+// Package URLs are not supported.
 func (p *PackageManagerGeneric) IsPackageUpdateAvailable(ctx context.Context, packageName string, options *packagemanageroptions.UpdateDatabaseOptions) (bool, error) {
+	err := rejectURLs(packageName)
+	if err != nil {
+		return false, err
+	}
+
 	commandExecutor, err := p.GetCommandExecutor()
 	if err != nil {
 		return false, err
@@ -239,8 +320,14 @@ func (p *PackageManagerGeneric) UpdateDatabase(ctx context.Context, options *pac
 	}
 }
 
-// UpdatePackages updates packages using the detected package manager
+// UpdatePackages updates packages using the detected package manager.
+// Package URLs are not supported.
 func (p *PackageManagerGeneric) UpdatePackages(ctx context.Context, packageNames []string, options *packagemanageroptions.UpdatePackageOptions) error {
+	err := rejectURLs(packageNames...)
+	if err != nil {
+		return err
+	}
+
 	commandExecutor, err := p.GetCommandExecutor()
 	if err != nil {
 		return err

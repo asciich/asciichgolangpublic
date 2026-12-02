@@ -40,6 +40,7 @@ packages:
       - curl
       - htop
       - git
+      - https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0-1_arm64.deb
 kvm:
   start: true
   enable: true
@@ -68,7 +69,7 @@ services:
 | `hostname`                                    | `string`   |    ✅    |         | Fully qualified hostname of the host.                                                           |
 | `packages`                                    | `object`   |    ❌    |         | Package configuration of the host.                                                              |
 | `packages.system`                             | `object`   |    ❌    |         | Packages managed by the system-wide package manager of the host (`apt-get`, `pacman` or `yay`). |
-| `packages.system.install`                     | `[]string` |    ❌    |         | Packages that must be installed. Already installed packages are left untouched.                 |
+| `packages.system.install`                     | `[]string` |    ❌    |         | Packages that must be installed: package names or `https://` URLs of package files (`.deb`, `.pkg.tar.*`). Already installed packages are left untouched. |
 | `kvm`                                         | `object`   |    ❌    |         | KVM configuration of the host.                                                                  |
 | `kvm.start`                                   | `bool`     |    ❌    | `false` | Install the KVM packages and ensure `libvirtd` is running.                                      |
 | `kvm.enable`                                  | `bool`     |    ❌    | `false` | Install the KVM packages and ensure `libvirtd` is started on boot.                              |
@@ -91,9 +92,9 @@ services:
 
 ### `packages.system.install`
 
-Installs packages using the system-wide package manager of the host:
+Installs packages using the system-wide package manager of the host. An entry is either a **package name** or an **`https://` URL of a package file**:
 
-- The entries are package names exactly as the package manager knows them, e.g. `curl` or `git`.
+- Package names are used exactly as the package manager knows them, e.g. `curl` or `git`.
 - The package manager is detected automatically:
     - `apt-get` (Debian/Ubuntu)
     - `pacman`/`yay` (Arch Linux). `yay` is preferred if it is available.
@@ -108,6 +109,23 @@ Installs packages using the system-wide package manager of the host:
 - If the index refresh or the installation fails, for example because a package does not exist, the run stops with an error. The steps after it (`before_script`, `hostname`, `network`, `kvm`, `docker_compose/`) are not executed.
 - Idempotent: A run where every package is already installed changes nothing and does not touch the network.
 
+#### Install from a URL
+
+An entry starting with `https://` is a package file which is downloaded and installed. This is implemented in the [packagemanager](../packagemanager/packagemanager.spec.md) package:
+
+- Supported are `.deb` files (`apt-get`) and `.pkg.tar.*` files (`pacman`/`yay`, installed with `pacman -U`). The file type must match the package manager of the host.
+- The package name and version are read from the file name:
+    - `.deb`: `<name>_<version>_<architecture>.deb`, e.g. `arduino-cli_1.6.0-1_arm64.deb`.
+    - Arch Linux: `<name>-<pkgver>-<pkgrel>-<architecture>.pkg.tar.zst`.
+- If the package is already installed in exactly this version, **nothing is downloaded** and nothing is changed.
+- If the package is not installed or installed in another version, the file is downloaded and installed. Dependencies are resolved using the repositories of the package manager. A different installed version is replaced, also by an older version: **the version of the URL is the desired one**.
+- If the file name does not follow the naming convention above, the file is downloaded on **every** run to read the package name and version. Prefer URLs with a conventional file name.
+- The download uses `curl` or, if it is not installed, `wget`.
+- Only `https` is supported, without credentials in the URL.
+- Package names are installed first, then the URLs in the given order.
+- ⚠️ The package file is installed with root privileges and its integrity is not verified. Use trusted sources and pin the version in the URL (e.g. `.../v1.6.0/...` instead of `.../latest/...`).
+- ⚠️ The architecture in the file name must match the host, otherwise the installation fails.
+
 Example:
 
 ```yaml
@@ -116,6 +134,7 @@ packages:
     install:
       - curl
       - htop
+      - https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0-1_arm64.deb
 ```
 
 ### `before_script`
@@ -196,6 +215,7 @@ Every deployment is reconciled using `UpByComposeYamlPath` of [commandexecutordo
 - `packages.system.install`:
     - A supported package manager (`apt-get`, `pacman` or `yay`).
     - Access to the package servers, but only if at least one package is missing.
+    - For URLs: `curl` or `wget`, `dpkg-query` (`.deb`) or `pacman` (`.pkg.tar.*`), and `https` access to the host of the URL, but only if the package is not installed in the requested version.
 - `layer2_bridge`: An active and enabled `systemd-networkd`.
 - `deactivate_offloading`: systemd/udev (existing `/etc/systemd/network/` directory).
 - `kvm`:
@@ -211,7 +231,8 @@ Performed for the whole config before anything is executed or changed:
 - `before_script` contains no empty entries.
 - `packages.system.install` contains no empty entries.
 - `packages.system.install` contains no duplicates.
-- Every package name in `packages.system.install` contains no whitespace and does not start with `-`, so it can't be read as a command-line option.
+- Every entry in `packages.system.install` contains no whitespace and does not start with `-`, so it can't be read as a command-line option.
+- Every URL in `packages.system.install` uses `https`, has a host, contains no credentials, points to a file with a supported name (`.deb` or `.pkg.tar[.<compression>]`) and contains only supported characters in the file name.
 - `name` is set and is a valid interface name.
 - A network interface is defined only once.
 - `layer2_bridge` (if set) is a valid interface name and differs from `name`.
@@ -226,7 +247,7 @@ Performed for the whole config before anything is executed or changed:
 
 ℹ️ Reconciliation is **additive**:
 
-- Removing a package from `packages.system.install` (or the whole `packages` section) does **not** uninstall it.
+- Removing a package or URL from `packages.system.install` (or the whole `packages` section) does **not** uninstall it.
 - Removing `layer2_bridge` (or the whole entry) does **not** remove the bridge from the host.
 - Removing `deactivate_offloading` or setting it to `false` does **not** reactivate offloading.
 - Removing `kvm.start` or setting it to `false` does **not** stop `libvirtd`.

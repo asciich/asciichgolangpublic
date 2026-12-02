@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/netutils/networkcardutils/genericnetworkcardutils"
+	"github.com/asciich/asciichgolangpublic/pkg/packagemanager/packageurl"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
@@ -40,8 +41,10 @@ type PackagesConfig struct {
 
 // SystemPackagesConfig represents the optional 'packages.system' section of the host.yaml file.
 type SystemPackagesConfig struct {
-	// Package names that must be installed using the system-wide package manager
-	// of the host (e.g. 'curl' or 'git').
+	// Entries to install using the system-wide package manager of the host.
+	// An entry is either:
+	//   - a package name (e.g. 'curl' or 'git') or
+	//   - an 'https' URL of a package file (e.g. 'https://example.com/foo_1.0-1_arm64.deb').
 	// Already installed packages are left untouched.
 	Install []string `yaml:"install"`
 }
@@ -51,7 +54,8 @@ func (p *PackagesConfig) hasActions() bool {
 	return len(p.System.Install) > 0
 }
 
-// validatePackagesInstall returns an error if a package name in 'install' is empty, contains whitespace, starts with '-' or is defined more than once.
+// validatePackagesInstall returns an error if an entry in 'install' is empty, contains whitespace, starts with '-',
+// is defined more than once or is an unsupported package URL.
 // An empty list is valid.
 func validatePackagesInstall(install []string) error {
 	seen := map[string]bool{}
@@ -67,6 +71,13 @@ func validatePackagesInstall(install []string) error {
 
 		if strings.HasPrefix(name, "-") {
 			return tracederrors.TracedErrorf("Package name '%s' in 'packages.system.install' must not start with '-', so it can't be read as a command-line option.", name)
+		}
+
+		if packageurl.IsURL(name) {
+			err := packageurl.Validate(name)
+			if err != nil {
+				return tracederrors.TracedErrorf("Invalid entry in 'packages.system.install': %w", err)
+			}
 		}
 
 		if seen[name] {
