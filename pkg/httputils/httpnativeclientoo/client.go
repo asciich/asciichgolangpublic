@@ -56,6 +56,28 @@ func (c *NativeClient) SendRequestAndRunYqQueryAgainstBody(ctx context.Context, 
 	return response.RunYqQueryAgainstBody(query)
 }
 
+// SendRequestAndUnmarshalJsonBody sends the request and unmarshals the JSON body of the response into target.
+//
+// target must be a non nil pointer.
+// The same error as SendRequest is returned for unexpected status codes.
+// An error is returned if the body is not valid JSON.
+func (c *NativeClient) SendRequestAndUnmarshalJsonBody(ctx context.Context, requestOptions *httpoptions.RequestOptions, target any) error {
+	if requestOptions == nil {
+		return tracederrors.TracedErrorNil("requestOptions")
+	}
+
+	if target == nil {
+		return tracederrors.TracedErrorNil("target")
+	}
+
+	response, err := c.SendRequest(ctx, requestOptions)
+	if err != nil {
+		return err
+	}
+
+	return response.UnmarshalBodyAsJson(target)
+}
+
 func (c *NativeClient) SendRequest(ctx context.Context, requestOptions *httpoptions.RequestOptions) (response httputilsinterfaces.Response, err error) {
 	if requestOptions == nil {
 		return nil, tracederrors.TracedErrorNil("requestOptions")
@@ -141,7 +163,7 @@ func (c *NativeClient) SendRequest(ctx context.Context, requestOptions *httpopti
 	baseDelay := 500 * time.Millisecond
 
 	for attempt := 0; attempt <= maxRetries; attempt++ {
-		request, reqErr := http.NewRequest(method, url, nil)
+		request, reqErr := http.NewRequestWithContext(ctx, method, url, nil)
 		if reqErr != nil {
 			return nil, reqErr
 		}
@@ -212,6 +234,11 @@ func (c *NativeClient) SendRequest(ctx context.Context, requestOptions *httpopti
 	}
 
 	err = response.SetStatusCode(nativeResponse.StatusCode)
+	if err != nil {
+		return nil, err
+	}
+
+	err = response.SetHeaders(nativeResponse.Header)
 	if err != nil {
 		return nil, err
 	}

@@ -21,6 +21,23 @@ func SendRequest(ctx context.Context, requestOptions *httpoptions.RequestOptions
 	return httpnativeclientoo.NewNativeClient().SendRequest(ctx, requestOptions)
 }
 
+// SendRequestAndUnmarshalJsonBody sends the request and unmarshals the JSON body of the response into target.
+//
+// target must be a non nil pointer.
+// The same error as SendRequest is returned for unexpected status codes.
+// An error is returned if the body is not valid JSON.
+func SendRequestAndUnmarshalJsonBody(ctx context.Context, requestOptions *httpoptions.RequestOptions, target any) error {
+	if requestOptions == nil {
+		return tracederrors.TracedErrorNil("requestOptions")
+	}
+
+	if target == nil {
+		return tracederrors.TracedErrorNil("target")
+	}
+
+	return httpnativeclientoo.NewNativeClient().SendRequestAndUnmarshalJsonBody(ctx, requestOptions, target)
+}
+
 func SendRequestAndGetBodyAsBytes(ctx context.Context, requestOptions *httpoptions.RequestOptions) (response []byte, err error) {
 	if requestOptions == nil {
 		return nil, tracederrors.TracedErrorNil("requestOptions")

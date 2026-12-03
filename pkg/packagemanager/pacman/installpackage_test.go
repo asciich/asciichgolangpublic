@@ -19,7 +19,7 @@ func getPacmanInContainer(ctx context.Context, t *testing.T) (*pacman.Pacman, co
 	container.Remove(ctx, &dockeroptions.RemoveOptions{Force: true})
 
 	err = container.Run(ctx, &dockeroptions.DockerRunContainerOptions{
-		ImageName: "archlinux:base-20260419.0.517065",
+		ImageName: "archlinux:base-20261129.0.632636",
 		Command:   []string{"sleep", "2m"},
 	})
 	require.NoError(t, err)

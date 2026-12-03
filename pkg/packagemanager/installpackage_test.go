@@ -37,7 +37,7 @@ func getTestContainer(ctx context.Context, t *testing.T, imageName string) conta
 
 func getImagesTotest() []string {
 	return []string{
-		"archlinux:base-20260419.0.517065",
+		"archlinux:base-20261129.0.632636",
 		"ubuntu:noble-20260810",
 	}
 }
@@ -46,7 +46,7 @@ func getImagesTotest() []string {
 // already installed in the given base image.
 func getAlreadyInstalledPackage(t *testing.T, image string) string {
 	switch image {
-	case "archlinux:base-20260419.0.517065":
+	case "archlinux:base-20261129.0.632636":
 		// The filesystem package is always installed in Arch Linux:
 		return "filesystem"
 	case "ubuntu:noble-20260810":
