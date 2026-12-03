@@ -221,6 +221,7 @@ func ListVolumeNames(ctx context.Context) ([]string, error) {
         - The `commandexecutor` package must use the `os/exec` directly.
         - The `osutils` package must use `os/exec` in the `func Which(command string) (string, error)` implementation.
         - The `nativefiles` or `nativefilesoo` package must be used instead of `os.MkdirAll` or `os.Create`.
+- Use the `gopdf` library to manipulate PDF files using golang.
 
 ## Root Privileges
 
@@ -827,3 +828,4 @@ pkg/<domain>/<packagename>/
 When asking for checking the repo consistency:
 - Correct spelling errors in comments and all MarkDown files.
 - Validate all specifications are met.
+

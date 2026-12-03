@@ -8,7 +8,6 @@ require (
 	github.com/containerd/errdefs v1.0.0
 	github.com/digitalocean/go-libvirt v0.0.0-20260814190004-1a83157e1858
 	github.com/diskfs/go-diskfs v1.4.0
-	github.com/docker/docker v28.0.1+incompatible
 	github.com/exoscale/egoscale/v3 v3.1.33
 	github.com/gavv/cobradoc v1.2.0
 	github.com/go-git/go-git/v5 v5.13.1
@@ -20,6 +19,7 @@ require (
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
 	github.com/itchyny/gojq v0.12.16
 	github.com/koki-develop/go-fzf v0.15.0
+	github.com/ledongthuc/pdf v0.0.0-20261125152515-e8918f005efa
 	github.com/lu4p/shred v0.0.0-20201211173428-0347b645d724
 	github.com/mark3labs/mcp-go v0.57.0
 	github.com/mikefarah/yq/v4 v4.45.1

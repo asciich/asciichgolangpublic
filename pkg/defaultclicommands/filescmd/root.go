@@ -1,8 +1,10 @@
 package filescmd
 
 import (
-	"github.com/spf13/cobra"
 	"os"
+
+	"github.com/spf13/cobra"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/filescmd/pdfcmd"
 )
 
 func NewFilesCmd() *cobra.Command {
@@ -20,6 +22,7 @@ Usage:
 	cmd.AddCommand(
 		NewListCmd(),
 		NewMkdirCmd(),
+		pdfcmd.NewPdfCmd(),
 	)
 
 	return cmd
