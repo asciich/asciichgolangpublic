@@ -15,7 +15,7 @@ func Test_UpdateArchlinuxKeyringPackage(t *testing.T) {
 	ctx := getCtx()
 
 	// Let's take an fixed image version where we know the package is outdated:
-	const imageName = "archlinux:base-20260419.0.517065"
+	const imageName = "archlinux:base-20261129.0.632636"
 
 	container, err := nativedocker.NewDocker().GetContainerByName("test-update-archlinux-keyring")
 	require.NoError(t, err)

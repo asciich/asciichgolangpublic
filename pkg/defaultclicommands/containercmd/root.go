@@ -1,10 +1,12 @@
 package containercmd
 
 import (
+	"os"
+
 	"github.com/spf13/cobra"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/containercmd/dockercmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/containercmd/imagescmd"
-	"os"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/containercmd/registrycmd"
 )
 
 func NewContainerCmd() *cobra.Command {
@@ -22,6 +24,7 @@ Usage:
 	cmd.AddCommand(
 		dockercmd.NewDockerCmd(),
 		imagescmd.NewImagesCmd(),
+		registrycmd.NewRegistryCmd(),
 	)
 
 	return cmd

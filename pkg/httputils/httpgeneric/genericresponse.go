@@ -3,9 +3,11 @@ package httpgeneric
 import (
 	"context"
 	"crypto/x509"
+	"encoding/json"
 	"fmt"
 	"math/big"
 	"net/http"
+	"reflect"
 	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/fileformats/jsonutils"
@@ -14,11 +16,15 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
+// Maximum number of body bytes included in error messages.
+const maxBodyBytesInErrors = 200
+
 // This is the generic response type.
 // It can also be seen as the default response to use.
 type GenericResponse struct {
 	body               []byte
 	statusCode         int
+	headers            http.Header
 	serverCertificates []*x509.Certificate
 }
 
@@ -50,6 +56,41 @@ func (g *GenericResponse) RunJqQueryAgainstBody(query string) (result string, er
 	}
 
 	return jsonutils.RunJqAgainstJsonStringAsString(body, query)
+}
+
+// UnmarshalBodyAsJson unmarshals the JSON body of the response into target.
+//
+// target must be a non nil pointer.
+// An error is returned if the body is not set or is not valid JSON.
+func (g *GenericResponse) UnmarshalBodyAsJson(target any) error {
+	if target == nil {
+		return tracederrors.TracedErrorNil("target")
+	}
+
+	targetValue := reflect.ValueOf(target)
+	if targetValue.Kind() != reflect.Pointer || targetValue.IsNil() {
+		return tracederrors.TracedErrorf("target must be a non nil pointer but is of type '%T'.", target)
+	}
+
+	body, err := g.GetBody()
+	if err != nil {
+		return err
+	}
+
+	err = json.Unmarshal(body, target)
+	if err != nil {
+		return tracederrors.TracedErrorf("Unable to unmarshal response body as JSON: %w. Body starts with: '%s'", err, truncateBody(body))
+	}
+
+	return nil
+}
+
+func truncateBody(body []byte) string {
+	if len(body) <= maxBodyBytesInErrors {
+		return string(body)
+	}
+
+	return string(body[:maxBodyBytesInErrors]) + "..."
 }
 
 func (g *GenericResponse) GetBody() (body []byte, err error) {
@@ -122,6 +163,57 @@ func (g *GenericResponse) SetStatusCode(statusCode int) (err error) {
 	g.statusCode = statusCode
 
 	return nil
+}
+
+// SetHeaders stores a copy of the response headers.
+//
+// The header names are canonicalized (e.g. "docker-content-digest" becomes "Docker-Content-Digest")
+// so GetHeader and HasHeader find them case-insensitive.
+// The given headers are copied. Later changes of headers do not change the response.
+func (g *GenericResponse) SetHeaders(headers http.Header) error {
+	if headers == nil {
+		return tracederrors.TracedErrorNil("headers")
+	}
+
+	copied := make(http.Header, len(headers))
+	for name, values := range headers {
+		for _, value := range values {
+			copied.Add(name, value)
+		}
+	}
+
+	g.headers = copied
+
+	return nil
+}
+
+// GetHeader returns the first value of the response header with the given name.
+//
+// The header name is case-insensitive.
+// An error wrapping ErrHeaderNotFound is returned if the header is not present.
+// Use HasHeader to check for optional headers.
+func (g *GenericResponse) GetHeader(name string) (value string, err error) {
+	if name == "" {
+		return "", tracederrors.TracedErrorEmptyString("name")
+	}
+
+	values := g.headers.Values(name)
+	if len(values) == 0 {
+		return "", tracederrors.TracedErrorf("%w: Response has no header '%s'.", ErrHeaderNotFound, name)
+	}
+
+	return values[0], nil
+}
+
+// HasHeader returns true if the response contains a header with the given name.
+//
+// The header name is case-insensitive.
+func (g *GenericResponse) HasHeader(name string) (hasHeader bool, err error) {
+	if name == "" {
+		return false, tracederrors.TracedErrorEmptyString("name")
+	}
+
+	return len(g.headers.Values(name)) > 0, nil
 }
 
 func (g *GenericResponse) GetServerEndEntitiyCertificate(ctx context.Context) (*x509.Certificate, error) {

@@ -14,12 +14,19 @@ type Client interface {
 	SendRequestAndGetBodyAsString(ctx context.Context, requestOptions *httpoptions.RequestOptions) (responseBody string, err error)
 	SendRequestAndRunYqQueryAgainstBody(ctx context.Context, requestOptions *httpoptions.RequestOptions, query string) (result string, err error)
 
+	// SendRequestAndUnmarshalJsonBody sends the request and unmarshals the JSON body of the response into target.
+	//
+	// target must be a non nil pointer.
+	// The same error as SendRequest is returned for unexpected status codes.
+	// An error is returned if the body is not valid JSON.
+	SendRequestAndUnmarshalJsonBody(ctx context.Context, requestOptions *httpoptions.RequestOptions, target any) error
+
 	// Set the base URL to use for all requests.
-	// Setting the base URL on the client simplyfies the request as it has to be set only once.
+	// Setting the base URL on the client simplifies the request as it has to be set only once.
 	SetBaseUrl(baseUrl string) error
 
 	// Set the port of the webserver to use for all requests.
-	// Setting the port on the client simplyfies the requests as it has to be set only once.
+	// Setting the port on the client simplifies the requests as it has to be set only once.
 	SetPort(port int) error
 
 	// Set the basic auth authentication to use for all requests.

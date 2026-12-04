@@ -6,6 +6,8 @@ import (
 	"encoding/pem"
 	"net/http"
 	"regexp"
+	"sort"
+	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/applications/curlutils"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorinterfaces"
@@ -196,6 +198,15 @@ func (h *HttpCommandExecutorClient) SendRequest(ctx context.Context, requestOpti
 		return nil, tracederrors.TracedErrorNil("requestOptions")
 	}
 
+	// Fail instead of silently sending a request without the authentication or the payload.
+	if requestOptions.BasicAuth != nil {
+		return nil, tracederrors.TracedError("BasicAuth in the request options is not supported by the command executor client yet.")
+	}
+
+	if len(requestOptions.Data) > 0 {
+		return nil, tracederrors.TracedError("Data in the request options is not supported by the command executor client yet.")
+	}
+
 	commandExecutor, err := h.GetCommandExecutor()
 	if err != nil {
 		return nil, err
@@ -244,6 +255,22 @@ func (h *HttpCommandExecutorClient) SendRequest(ctx context.Context, requestOpti
 		command = append(command, "--insecure")
 	}
 
+	headerNames := make([]string, 0, len(requestOptions.Header))
+	for name := range requestOptions.Header {
+		headerNames = append(headerNames, name)
+	}
+	sort.Strings(headerNames)
+
+	for _, name := range headerNames {
+		value := requestOptions.Header[name]
+
+		if name == "" || strings.ContainsAny(name, ":\r\n") || strings.ContainsAny(value, "\r\n") {
+			return nil, tracederrors.TracedErrorf("Invalid request header '%s'.", name)
+		}
+
+		command = append(command, "-H", name+": "+value)
+	}
+
 	command = append(command, url)
 	output, err := commandExecutor.RunCommand(
 		ctx,
@@ -258,6 +285,11 @@ func (h *HttpCommandExecutorClient) SendRequest(ctx context.Context, requestOpti
 	stdout, err := output.GetStdoutAsBytes()
 	if err != nil {
 		return nil, err
+	}
+
+	if stdout == nil {
+		// An empty body is valid.
+		stdout = []byte{}
 	}
 
 	response = &httpgeneric.GenericResponse{}
@@ -286,6 +318,16 @@ func (h *HttpCommandExecutorClient) SendRequest(ctx context.Context, requestOpti
 		return nil, err
 	}
 
+	headers, err := httpgeneric.ParseRawHttpHeaders(headersContent)
+	if err != nil {
+		return nil, err
+	}
+
+	err = response.SetHeaders(headers)
+	if err != nil {
+		return nil, err
+	}
+
 	// Collect certificates if requested
 	if requestOptions.CollectCertificates {
 		certificates, err := h.collectCertificatesUsingOpenSSL(ctx, url)
@@ -306,7 +348,7 @@ func (h *HttpCommandExecutorClient) SendRequest(ctx context.Context, requestOpti
 		return response, err
 	}
 
-	logging.LogInfoByCtxf(ctx, "Send '%s' request to '%s' on '%s' started.", method, url, hostDescription)
+	logging.LogInfoByCtxf(ctx, "Send '%s' request to '%s' on '%s' finished.", method, url, hostDescription)
 
 	return response, nil
 }
@@ -319,6 +361,29 @@ func (h *HttpCommandExecutorClient) SendRequestAndGetBodyAsString(ctx context.Co
 
 	return response.GetBodyAsString()
 }
+
+// SendRequestAndUnmarshalJsonBody sends the request and unmarshals the JSON body of the response into target.
+//
+// target must be a non nil pointer.
+// The same error as SendRequest is returned for unexpected status codes.
+// An error is returned if the body is not valid JSON.
+func (h *HttpCommandExecutorClient) SendRequestAndUnmarshalJsonBody(ctx context.Context, requestOptions *httpoptions.RequestOptions, target any) error {
+	if requestOptions == nil {
+		return tracederrors.TracedErrorNil("requestOptions")
+	}
+
+	if target == nil {
+		return tracederrors.TracedErrorNil("target")
+	}
+
+	response, err := h.SendRequest(ctx, requestOptions)
+	if err != nil {
+		return err
+	}
+
+	return response.UnmarshalBodyAsJson(target)
+}
+
 func (h *HttpCommandExecutorClient) SendRequestAndRunYqQueryAgainstBody(ctx context.Context, requestOptions *httpoptions.RequestOptions, query string) (result string, err error) {
 	if requestOptions == nil {
 		return "", tracederrors.TracedErrorNil("requestOptions")
@@ -335,9 +400,11 @@ func (h *HttpCommandExecutorClient) SendRequestAndRunYqQueryAgainstBody(ctx cont
 
 	return response.RunYqQueryAgainstBody(query)
 }
+
 func (h *HttpCommandExecutorClient) SetBaseUrl(baseUrl string) error {
 	return tracederrors.TracedErrorNotImplemented()
 }
+
 func (h *HttpCommandExecutorClient) SetPort(port int) error {
 	if port <= 0 {
 		return tracederrors.TracedErrorf("Invalid port: %d", port)
@@ -347,6 +414,7 @@ func (h *HttpCommandExecutorClient) SetPort(port int) error {
 
 	return nil
 }
+
 func (h *HttpCommandExecutorClient) SetBasicAuth(*httpoptions.BasicAuth) error {
 	return tracederrors.TracedErrorNotImplemented()
 }
