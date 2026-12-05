@@ -2,20 +2,27 @@ package ollamautils
 
 import (
 	"context"
-	"fmt"
 
+	"github.com/asciich/asciichgolangpublic/pkg/aiutils/openaiutils"
 	"github.com/asciich/asciichgolangpublic/pkg/checksumutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/slicesutils"
 	"github.com/asciich/asciichgolangpublic/pkg/encodingutils/base64utils"
+	"github.com/asciich/asciichgolangpublic/pkg/environmentvariables"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils/urlsoptions"
 )
 
 type PromptOptions struct {
-	Hostname string
+	// BaseUrl is the already parsed base URL of the ollama server, e.g. 'http://localhost:11434'.
+	// If empty, the defaults of GetUrlParseOptions() are used.
+	BaseUrl string
 
-	Port int
+	// ApiKey is an optional API key sent as 'Authorization: Bearer <ApiKey>' header.
+	// If empty, no authorization header is sent.
+	ApiKey string
 
 	// Name of the model to use
 	ModelName string
@@ -25,6 +32,38 @@ type PromptOptions struct {
 
 	// An optional system prompt that sets the behavior, persona, or context of the model before the conversation starts.
 	System string
+}
+
+// GetUrlParseOptions returns the ParseOptions used to parse ollama base URLs.
+//
+// Missing scheme defaults to 'http', missing hostname to 'localhost' and
+// missing port to the default ollama port (see GetDefaultPort).
+func GetUrlParseOptions() *urlsoptions.ParseOptions {
+	return &urlsoptions.ParseOptions{
+		DefaultScheme: "http",
+		DefaultHost:   "localhost",
+		DefaultPort:   GetDefaultPort(),
+	}
+}
+
+// GetBaseUrl resolves the ollama base URL in the precedence used by the
+// send-prompt command: the given host (e.g. from the '--host' flag) has
+// precedence over the OPENAI_BASE_URL environment variable.
+//
+// An empty string is returned if neither is set. In that case SendPrompt
+// falls back to the defaults of GetUrlParseOptions(), resulting in
+// 'http://localhost:<default port>'.
+func GetBaseUrl(ctx context.Context, host string) (string, error) {
+	if host != "" {
+		return host, nil
+	}
+
+	envValue, err := environmentvariables.GetEnvValueAsString(ctx, openaiutils.OPENAI_BASE_URL_ENV_VAR, true)
+	if err != nil {
+		return "", err
+	}
+
+	return envValue, nil
 }
 
 func (p *PromptOptions) GetDeepCopy() *PromptOptions {
@@ -39,38 +78,23 @@ func (p *PromptOptions) GetDeepCopy() *PromptOptions {
 	return copy
 }
 
-func (p *PromptOptions) GetHostnameOrDefault() (string, error) {
-	if p.Hostname != "" {
-		return p.Hostname, nil
-	}
-
-	return "localhost", nil
-}
-
-func (p *PromptOptions) GetPortOrDefault() (int, error) {
-	if p.Port == 0 {
-		return GetDefaultPort(), nil
-	}
-
-	return p.Port, nil
-}
-
 func (p *PromptOptions) GetGenerateUrl(ctx context.Context) (string, error) {
-	hostname, err := p.GetHostnameOrDefault()
+	// Parsing applies the defaults of GetUrlParseOptions() to missing scheme,
+	// host and port. Explicit values are never overridden. If BaseUrl is empty
+	// the parsing results in 'http://localhost:<default port>'.
+	baseUrl, err := urlsutils.ParseUrlAsString(ctx, p.BaseUrl, GetUrlParseOptions())
 	if err != nil {
 		return "", err
 	}
 
-	port, err := p.GetPortOrDefault()
+	ret, err := urlsutils.SetPath(baseUrl, "/api/generate")
 	if err != nil {
 		return "", err
 	}
 
-	url := fmt.Sprintf("http://%s:%d/api/generate", hostname, port)
+	logging.LogInfoByCtxf(ctx, "Generate URL is %s .", ret)
 
-	logging.LogInfoByCtxf(ctx, "Generate URL is %s .", url)
-
-	return url, nil
+	return ret, nil
 }
 
 func (p *PromptOptions) GetModelNameOrDefault(ctx context.Context) (string, error) {
