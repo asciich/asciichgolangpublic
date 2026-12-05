@@ -152,20 +152,41 @@ func SendPrompt(ctx context.Context, prompt string, options *PromptOptions) (str
 
 	tStart := time.Now()
 
-	resp, err := http.Post(url, "application/json", bytes.NewBuffer(jsonData))
+	request, err := http.NewRequest(http.MethodPost, url, bytes.NewBuffer(jsonData))
 	if err != nil {
-		return "", tracederrors.TracedErrorf("Error sending request: %v\n", err)
+		return "", tracederrors.TracedErrorf("Error creating request: %w", err)
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+
+	if options.ApiKey != "" {
+		request.Header.Set("Authorization", "Bearer "+options.ApiKey)
+		logging.LogInfoByCtxf(ctx, "Added authorization header to the request.")
+	} else {
+		logging.LogInfoByCtxf(ctx, "No ApiKey set. No authorization header is sent.")
+	}
+
+	resp, err := http.DefaultClient.Do(request)
+	if err != nil {
+		return "", tracederrors.TracedErrorf("Error sending request: %w", err)
 	}
 	defer resp.Body.Close()
 
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return "", tracederrors.TracedErrorf(
+			"Sending prompt to '%s' failed with http status code '%d'.",
+			url, resp.StatusCode,
+		)
+	}
+
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return "", tracederrors.TracedErrorf("Error reading response: %v\n", err)
+		return "", tracederrors.TracedErrorf("Error reading response: %w", err)
 	}
 
 	var ollamaResp OllamaResponse
 	if err := json.Unmarshal(body, &ollamaResp); err != nil {
-		return "", tracederrors.TracedErrorf("Error unmarshaling response: %v\n", err)
+		return "", tracederrors.TracedErrorf("Error unmarshaling response: %w", err)
 	}
 
 	duration := time.Since(tStart)

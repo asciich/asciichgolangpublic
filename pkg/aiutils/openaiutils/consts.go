@@ -1,0 +1,6 @@
+package openaiutils
+
+const (
+	OPENAI_BASE_URL_ENV_VAR = "OPENAI_BASE_URL"
+	OPENAI_API_KEY_ENV_VAR  = "OPENAI_API_KEY"
+)

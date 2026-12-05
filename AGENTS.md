@@ -34,13 +34,13 @@ This repository is also published to `github.com`. Which module path to referenc
     - Use it for information which only applies to the internal GitLab setup.
 - Do **not** "fix" or "unify" the module path in a `README.md` to match the Go source code. The different paths are intentional.
     - Avoid changes like this in any `README.md`:
-        ```diff
+        ````diff
          Currently only `go install` is supported:
          ```bash
         -go install github.com/asciich/asciichgolangpublic/cmd/asciichgolangpublic@latest
         +go install gitlab.asciich.ch/tools/asciichgolangpublic.git/cmd/asciichgolangpublic@latest
          ```
-        ```
+        ````
     - This also applies to bulk operations such as search-and-replace, module path renames, refactorings, and automatic code or documentation generation. Review every changed `README.md` before committing.
 - When a Go code snippet is copied from a `.go` file into a `README.md`, replace the `gitlab.asciich.ch/tools/asciichgolangpublic.git` imports with `github.com/asciich/asciichgolangpublic`.
 - Before committing, verify that no public README references the private host. This command must return no matches:
@@ -121,7 +121,7 @@ func ListVolumeNames(ctx context.Context) ([]string, error) {
 - For execution on localhost the `native...` are used. Native in this case means natively implemented in golang without external `exec`
 - For working with jumphosts the CommandExecutor approach is used. Instead of using go native libraries shell commands are used.
     - Do not rely on the exit code 1 to check if a resource exists:
-        - Instead of `ls abc.txt` where return code 0 means `abc.txt` exists and all others mean either it does not exists or there was an error...
+        - Instead of `ls abc.txt` where return code 0 means `abc.txt` exists and all others mean either it does not exist or there was an error...
         - Use a `sh` like `sh -c 'ls abc.txt &>/dev/null && echo yes || echo no'` and check for `yes`, `no` or other values (which indicate an error). This way we are sure the execution itself was performed.
 - The default variable name in small functions is `ret`:
     - Use:
@@ -152,7 +152,7 @@ func ListVolumeNames(ctx context.Context) ([]string, error) {
             // ...
         }
         ```
-- Public/ exported functions must be written in an idempotent way.
+- Public/exported functions must be written in an idempotent way.
     - Use `logging.LogChanged...` to log which change was performed.
     - Use `logging.LogInfo...` if desired state is already in place.
 - Use `defer` instead of cleanup calls at the end of a function.
@@ -164,9 +164,12 @@ func ListVolumeNames(ctx context.Context) ([]string, error) {
         ```
     - Instead of:
         ```golang
-        // Cleanup
-        mustutils.Must0(kubernetes.DeleteClusterRoleByName(ctx, roleName))
-        }// end of the function
+        func doWork(ctx context.Context, roleName string) {
+            // ... do the work
+
+            // Cleanup at the end of the function
+            mustutils.Must0(kubernetes.DeleteClusterRoleByName(ctx, roleName))
+        }
         ```
 - Avoid creating `tracederrors` without assigning them to a variable or return them.
     - Example:
@@ -182,42 +185,42 @@ func ListVolumeNames(ctx context.Context) ([]string, error) {
 - Avoid silent `nil` error returns:
     - Instead of
         ```golang
-        func doSomething() error {
+        func doSomething(ctx context.Context) error {
             err := stepA()
             if err != nil {
                 return nil // Usually this indicates a programming mistake. Correct to return err if it makes sense.
             }
 
-            err := stepB()
+            err = stepB()
             if err != nil {
                 return err
             }
 
-            return nil 
+            return nil
         }
         ```
     - Use:
         ```golang
-        func doSomething() error {
+        func doSomething(ctx context.Context) error {
             err := stepA()
             if err != nil {
                 logging.LogInfoByCtxf(ctx, "Reason why its ok to ignore this: %s", err) // If there is really a reason to return nil here add a log message explaining why.
-                return nil 
+                return nil
             }
 
-            err := stepB()
+            err = stepB()
             if err != nil {
                 return err
             }
 
-            return nil 
+            return nil
         }
         ```
     - This rule applies to **library/reusable functions**, which must always return the `error`. CLI commands follow a different, fail-fast convention (see [CLI Commands](#cli-commands)).
 - For filenames:
     - Do not use `_methods<.extension>` suffix. Instead of `add_methods.go` use `add.go`.
 - This repository is organized in many sub packages which must be used to reduce duplicated code.
-    - Only explicit listed packages can import `os/exec` directly. All other must reuse the functions provided by the `commandexecutor` package:
+    - Only explicitly listed packages can import `os/exec` directly. All other must reuse the functions provided by the `commandexecutor` package:
         - The `commandexecutor` package must use the `os/exec` directly.
         - The `osutils` package must use `os/exec` in the `func Which(command string) (string, error)` implementation.
         - The `nativefiles` or `nativefilesoo` package must be used instead of `os.MkdirAll` or `os.Create`.
@@ -494,8 +497,9 @@ Usage example:
 }
 ```
 
-Instead of defining `NewBackupCmd` and `NewRestoreCmd` together in one file (e.g. `backupcmd/backup.go`).
+Instead of:
 
+- Defining `NewCreateCmd` and `NewRestoreCmd` together in one file (e.g. `backupcmd/backup.go`).
 
 ## IP Address Handling
 
@@ -556,6 +560,123 @@ The `iputils` package provides two flavors of validation for each IP variant:
 - Empty input strings must be treated as an error (`tracederrors.TracedErrorEmptyString("ip")`), never silently as "invalid". This distinguishes a programming/usage error (missing value) from a genuinely invalid IP.
 - Because `iputils` operates purely on in-memory data (no file/network I/O), it does **not** require `native...` / `commandexecutor...` dual implementations (see [Generic Functions](#generic-functions)).
 
+## URL Handling
+
+- Whenever a URL has to be **parsed**, **validated** or is taken as an **input parameter**, the functions provided by the [urlsutils](./pkg/urlsutils/README.md) package **must** be used. Do **not** reimplement URL parsing logic (e.g. calling `url.Parse` or `url.ParseRequestURI` from `net/url` directly, checking for `://` manually or concatenating `scheme + "://" + host`) anywhere else in the repository.
+- This applies to URLs from **every source**, including:
+    - Function parameters of library/reusable functions.
+    - **CLI input** such as arguments and flags (e.g. `--url`, `--endpoint`, `--registry`).
+    - Configuration files, environment variables and other external data.
+- Defaults for scheme, hostname and port are **not** added by hand. They are provided via `urlsoptions.ParseOptions`, so every caller gets the same behavior.
+- Exceptions: the `urlsutils` package itself (it is the only place which wraps `net/url` parsing) and URLs which are already parsed by a library (e.g. `http.Request.URL`).
+- Calling `urlsutils.Parse...` and reading env vars inside `Run` counts as wiring, not as "additional logic" in the sense of `defaultclicommands.spec.md`. Defaults for the `ParseOptions` are defined in the corresponding library package (e.g. `ollamautils.GetUrlParseOptions()`), not in the CLI command.
+
+### Available functions
+
+- `ParseUrl(ctx, toParse, options)` returns a `*url.URL`.
+    - Use it if the individual parts of the URL are needed (e.g. `Hostname()`, `Port()`, `Path`, `Query()`).
+- `ParseUrlAsString(ctx, toParse, options)` performs `ParseUrl` and additionally returns the URL directly as `string`.
+    - Use it if the URL is only passed on (e.g. to an HTTP client, a configuration file or another command).
+- Both functions follow exactly the same rules and return the same errors. For the complete rules and examples see [urlsutils.spec.md](./pkg/urlsutils/urlsutils.spec.md).
+
+### Options
+
+- `urlsoptions.ParseOptions` provides the defaults `DefaultScheme`, `DefaultHost` and `DefaultPort`.
+    - A default is only used if the input does not provide the corresponding part. Explicit values in the input are never overridden.
+    - A zero value (`""` or `0`) means "not set" and is never added.
+    - `nil` options behave like empty options: no defaults are applied.
+- Always set the defaults in the `ParseOptions` instead of adding them with string operations before or after parsing:
+    - Use:
+        ```golang
+        parsedUrl, err := urlsutils.ParseUrl(ctx, rawUrl, &urlsoptions.ParseOptions{
+            DefaultScheme: "https",
+            DefaultPort:   8443,
+        })
+        if err != nil {
+            return err
+        }
+        ```
+    - Instead of:
+        ```golang
+        if !strings.Contains(rawUrl, "://") {
+            rawUrl = "https://" + rawUrl // Do NOT add defaults by hand
+        }
+
+        parsedUrl, err := url.Parse(rawUrl) // Do NOT call net/url directly
+        if err != nil {
+            return err
+        }
+        ```
+
+### Sentinel errors
+
+- The package exposes the sentinel errors `ErrEmptyURL`, `ErrMissingScheme`, `ErrMissingHost` and `ErrInvalidPort`.
+- To inspect an error returned by the parse functions, use `errors.Is` (in tests `require.ErrorIs`). Do not compare error strings.
+- An empty input is only accepted if the options provide a `DefaultHost`. Otherwise `ErrEmptyURL` is returned. It is never silently treated as "no URL".
+
+### CLI input
+
+- URLs given on the command line are parsed in the `Run` function of the command with `mustutils.Must...` on top of the parse functions (fail fast, see [CLI Commands](#cli-commands)). Do **not** introduce `...OrLogFatal` variants.
+- Pass the raw string of the flag or argument to the parse function. Do not trim, prefix or split it beforehand.
+- Pass the URL on as parsed `*url.URL` or as the string returned by `ParseUrlAsString`. Do not hand the raw CLI string on to other functions.
+- Use:
+    ```golang
+    Run: func(cmd *cobra.Command, args []string) {
+        ctx := contextutils.GetVerbosityContextByCobraCmd(cmd)
+
+        rawUrl := mustutils.Must(cmd.Flags().GetString("url"))
+
+        endpoint := mustutils.Must(urlsutils.ParseUrlAsString(ctx, rawUrl, &urlsoptions.ParseOptions{
+            DefaultScheme: "https",
+            DefaultPort:   8443,
+        }))
+
+        mustutils.Must0(registry.Login(ctx, endpoint))
+    },
+    ```
+- Instead of:
+    ```golang
+    Run: func(cmd *cobra.Command, args []string) {
+        ctx := contextutils.GetVerbosityContextByCobraCmd(cmd)
+
+        rawUrl := mustutils.Must(cmd.Flags().GetString("url"))
+
+        mustutils.Must0(registry.Login(ctx, rawUrl)) // The raw CLI input is handed on without parsing and defaults.
+    },
+    ```
+- Document the defaults in the flag description so users know what is filled in:
+    ```golang
+    cmd.Flags().String("url", "", "URL of the registry. Missing scheme defaults to 'https', missing port to '8443'.")
+    ```
+
+### Logging and credentials
+
+- A URL may contain userinfo with a password (`https://user:password@example.com`).
+    - `ParseUrlAsString` and `url.URL.String()` include the password.
+    - Never log such a URL with `String()`. Use `url.URL.Redacted()` for log messages instead.
+    - Use:
+        ```golang
+        logging.LogInfoByCtxf(ctx, "Connecting to '%s'.", parsedUrl.Redacted())
+        ```
+    - Instead of:
+        ```golang
+        logging.LogInfoByCtxf(ctx, "Connecting to '%s'.", parsedUrl.String()) // May leak the password into logs.
+        ```
+
+### Conventions
+
+- All `urlsutils` functions take a `context.Context` as their first parameter. Always pass a proper context through.
+- IPv6 addresses must be written in brackets (`[::1]`). They are validated with the [iputils](./pkg/netutils/iputils/README.md) package, see [IP Address Handling](#ip-address-handling).
+- Because `urlsutils` operates purely on in-memory data (no file/network I/O), it does **not** require `native...` / `commandexecutor...` dual implementations (see [Generic Functions](#generic-functions)).
+- Tests which need a URL as input or expected value use the parse functions as well, instead of building the URL with string concatenation.
+
+### Checking for violations
+
+- When asking for checking the repo consistency (see [Consistency check](#consistency-check)), direct `net/url` parsing outside of `urlsutils` must be found and replaced. This command must return no matches besides the `urlsutils` package itself:
+    ```bash
+    grep -rnE "url\.Parse(RequestURI)?\(" --include=*.go . | grep -v "pkg/urlsutils/"
+    ```
+
 ## Package Organization: Native and CommandExecutor Implementations
 
 - For packages where functions interact with files, network, or external systems, provide **two implementation subpackages**:
@@ -575,6 +696,9 @@ The `iputils` package provides two flavors of validation for each IP variant:
 1. Implement the function in **both** `native<packagename>` and `commandexecutor<packagename>`.
 2. Add a convenience wrapper in the parent package that calls the `native...` implementation.
 3. Add an `Example_<FunctionName>_test.go` in the parent package containing a well-commented example test for documentation purposes.
+    - The **file name** uses the underscore: `Example_<FunctionName>_test.go`.
+    - The **function name** inside the file does **not** use the underscore: `Example<FunctionName>()`.
+    - See [Example function naming](#example-function-naming).
 
 ### Generic Functions
 
@@ -615,11 +739,11 @@ pkg/<domain>/<packagename>/
 ├── native<packagename>/            # Native Go implementation (local only)
 ├── generic<packagename>/           # Pure in-memory helpers (no I/O)
 ├── <packagename>options/           # Options structs used by the functions
-├── Example_<Function>_test.go      # Documentation examples (one per convenience function)
+├── Example_<Function>_test.go      # Documentation examples (one per convenience function). Contains the function Example<Function>() (no underscore!)
 ├── <packagename>_test.go           # Cross-implementation tests (loop over all impls)
 ├── <packagename>.go                # Convenience functions delegating to native impl
 ├── README.md
-└──<packagename>.spec.md
+└── <packagename>.spec.md
 ```
 
 ### Cross-Implementation Testing
@@ -636,8 +760,6 @@ pkg/<domain>/<packagename>/
         implementations := getX509Implementations()
 
         for _, impl := range implementations {
-            impl := impl
-
             t.Run(impl.Name+"_description of test case", func(t *testing.T) {
                 // test logic using impl.SomeFunction(...)
             })
@@ -655,33 +777,33 @@ pkg/<domain>/<packagename>/
 - Example:
     ```golang
     func ListObjectNames(ctx context.Context, client *minio.Client, bucketName string) ([]string, error) {
-    	if client == nil {
-    		return nil, tracederrors.TracedErrorNil("client")
-    	}
+        if client == nil {
+            return nil, tracederrors.TracedErrorNil("client")
+        }
 
-    	if bucketName == "" {
-    		return nil, tracederrors.TracedErrorEmptyString("bucketName")
-    	}
+        if bucketName == "" {
+            return nil, tracederrors.TracedErrorEmptyString("bucketName")
+        }
 
-    	logging.LogInfoByCtxf(ctx, "List objects in bucket '%s' started.", bucketName)
+        logging.LogInfoByCtxf(ctx, "List objects in bucket '%s' started.", bucketName)
 
-    	objectChannel := client.ListObjects(ctx, bucketName, minio.ListObjectsOptions{
-    		Recursive: true,
-    	})
+        objectChannel := client.ListObjects(ctx, bucketName, minio.ListObjectsOptions{
+            Recursive: true,
+        })
 
-    	objectNames := []string{}
-    	for object := range objectChannel {
-    		if object.Err != nil {
-    			return nil, tracederrors.TracedErrorf("There is an object.Err while listing the object in the bucket '%s': %w", bucketName, object.Err)
-    		}
-    		objectNames = append(objectNames, object.Key)
-    	}
+        objectNames := []string{}
+        for object := range objectChannel {
+            if object.Err != nil {
+                return nil, tracederrors.TracedErrorf("There is an object.Err while listing the object in the bucket '%s': %w", bucketName, object.Err)
+            }
+            objectNames = append(objectNames, object.Key)
+        }
 
-    	sort.Strings(objectNames)
+        sort.Strings(objectNames)
 
-    	logging.LogInfoByCtxf(ctx, "List objects in bucket '%s' finished. There are '%d' objects in the bucket.", bucketName, len(objectNames))
+        logging.LogInfoByCtxf(ctx, "List objects in bucket '%s' finished. There are '%d' objects in the bucket.", bucketName, len(objectNames))
 
-    	return objectNames, nil
+        return objectNames, nil
     }
     ```
 
@@ -691,7 +813,6 @@ pkg/<domain>/<packagename>/
 - All package names mentioned in a markdown file must be a link to the README.md of the mentioned package.
 - Every `README.md` is public (see [Public vs. private documentation](#public-vs-private-documentation)). It must reference this repository using `github.com/asciich/asciichgolangpublic` and never `gitlab.asciich.ch`.
 - Content which is only relevant for the internal GitLab setup (e.g. internal URLs, GitLab CI details, `gitlab.asciich.ch` import paths) belongs in `README_PRIVATE.md`.
-
 
 ## Testing
 
@@ -704,10 +825,10 @@ pkg/<domain>/<packagename>/
     - Instead of:
         ```golang
         if err != nil {
-	    	panic(err)
-	    }
+            panic(err)
+        }
         ```
-    - Use `t.NoError(t, err)` to check for errors. Do not use less specific `t.Nil(t, err)`.
+- Use `require.NoError(t, err)` to check for no error and `require.Error(t, err)` to check for an error. Do not use the less specific `require.Nil(t, err)` or `require.NotNil(t, err)` for errors.
 - Test files must use the external test package (e.g. `package nativegit_test` instead of `package nativegit`) to ensure only exported API is tested.
 - Reuse existing functions to set up test preconditions:
     - Do **not** reimplement logic in tests (e.g. using raw shell commands via `RunCommand...`) if the repository already provides a function for it. The rule to reuse sub packages and avoid duplicated code (see [Implementation](#implementation)) applies to tests as well.
@@ -755,7 +876,7 @@ pkg/<domain>/<packagename>/
             }
             ```
         - Use:
-            ```
+            ```golang
             func TestHost_GetHostByHostnameReturnsCorrectType(t *testing.T) {
                 t.Run("localhost must return NativeHost", func(t *testing.T) {
                     host, err := hostsutils.GetHostByHostname("localhost")
@@ -767,7 +888,7 @@ pkg/<domain>/<packagename>/
                 t.Run("any other hostname must return a CommandExecutorHost", func(t *testing.T) {
                     host, err := hostsutils.GetHostByHostname("example.com")
                     require.NoError(t, err)
-                    _, ok = host.(*commandexecutorhost.CommandExecutorHost)
+                    _, ok := host.(*commandexecutorhost.CommandExecutorHost)
                     require.True(t, ok, "GetHostByHostname('example.com') must return a CommandExecutorHost")
                 })
             }
@@ -789,36 +910,76 @@ pkg/<domain>/<packagename>/
 - All deep copy related functions need unittest (e.g. `GetDeepCopy()`).
     - It's important to validate maps and slices are handled correctly by the deep copy functions.
 
+### Example function naming
+
+- Example functions are checked by `go vet` (analyzer `tests`) and must follow the Go naming rules. A malformed name is reported as `has malformed example suffix`.
+- **File name** and **function name** follow different rules. Do not mix them up:
+    - File name: `Example_<FunctionName>_test.go` (with underscore, see [Adding a New Function](#adding-a-new-function)).
+    - Function name: `Example<FunctionName>` (**no** underscore between `Example` and the identifier).
+- Naming table:
+
+    | Function name | Documents |
+    |---|---|
+    | `Example()` | the package |
+    | `ExampleIsInteractive()` | the function `IsInteractive` |
+    | `ExampleFile_Delete()` | the method `Delete` of the type `File` |
+    | `ExampleIsInteractive_stdin()` | a second example for `IsInteractive` with the suffix `stdin` |
+
+- An underscore is only allowed in front of a **suffix** (variant of an example) or to separate a type from its method. A suffix must start with a **lowercase** letter.
+- Use:
+    ```golang
+    // File: Example_IsInteractive_test.go
+    func ExampleIsInteractive() {
+        // ...
+    }
+    ```
+- Instead of:
+    ```golang
+    // File: Example_IsInteractive_test.go
+    func Example_IsInteractive() { // Malformed: the suffix 'IsInteractive' starts with an uppercase letter.
+        // ...
+    }
+    ```
+- The referenced function, type or method must exist in the package. Otherwise `go vet` reports an unknown identifier.
+- Examples without an `// Output:` comment are only compiled and not executed. This is expected for examples whose result depends on the environment (e.g. terminal, network).
+
 ## Container handling
 
 - Avoid installing things in containers. Use container images which already include what is needed. Relying on the package servers is not a good practice.
 
 ## Editing files
 
-- Always use `sudo` to make you owner of the files or directories to adjust.
-- Use the `file_editor` to modify files. There is no need to use shell commands for this. Do only small changes at once to ensure the generated JSON is valid and parseable. More but small changes are preferred.
+- Always use `sudo` to make yourself the owner of the files or directories to adjust.
+- Use the `file_editor` to modify files. There is no need to use shell commands for this. Make only small changes at a time to ensure the generated JSON is valid and parseable. More but small changes are preferred.
 - After file edit is done check all `README.md` besides the files modified. Keep all of them up to date.
-
 
 ## Specifications
 
 - Specifications are directly written into the package directories. They are always named `<packagename>.spec.md`.
 - All specifications have to be linked in the `README.md` of the same package as:
-    ```
+    ```markdown
     ## Specifications
 
     For specifications see [<packagename>.spec.md](<packagename>.spec.md)
     ```
-- Specifications are hierarchically organized. Every <packagename>.spec.md counts for the subdirectories/ subpackages as well.
-    - Ensure every <packagename>.spec.md has the header:
+- Specifications are hierarchically organized. Every `<packagename>.spec.md` counts for the subdirectories/subpackages as well.
+    - Ensure every `<packagename>.spec.md` has this header:
         ```markdown
         # <packagename> specifications
 
-        This are the specifications for the [`<packagename>` package](README.md).
-        
-        This document extends the parent specifications [parent.spec.md](../parent.spec.md). // If there is a parent specification available.
-        This document extends the [AGENTS.md](/AGENTS.md). // If there is no parent specification available.
+        These are the specifications for the [`<packagename>` package](README.md).
+
+        <extends line>
         ```
+    - Replace `<extends line>` depending on whether a parent specification is available:
+        - Parent specification available:
+            ```markdown
+            This document extends the parent specifications [parent.spec.md](../parent.spec.md).
+            ```
+        - No parent specification available:
+            ```markdown
+            This document extends the [AGENTS.md](/AGENTS.md).
+            ```
 - Whenever a `<packagename>.spec.md` exists the corresponding `README.md` in the same directory must exist as well.
 - A `README.md` without `<packagename>.spec.md` is totally fine.
 - Packages without `<packagename>.spec.md` and without `README.md` are allowed. They only need to be added if their content adds value.
@@ -828,4 +989,21 @@ pkg/<domain>/<packagename>/
 When asking for checking the repo consistency:
 - Correct spelling errors in comments and all MarkDown files.
 - Validate all specifications are met.
+- Validate the spec headers use the correct wording. This command must return no matches:
+    ```bash
+    grep -rn "This are the specifications" --include=*.spec.md .
+    ```
+- Validate the example function names (see [Example function naming](#example-function-naming)):
+    - `go vet ./...` must not report any `malformed example suffix`.
+    - This command must return no matches (an underscore followed by an uppercase letter directly after `Example`):
+        ```bash
+        grep -rnE "func Example_[A-Z]" --include=*_test.go .
+        ```
 
+## Working method for agents
+
+- If a spec leaves a design choice open, **decide, write the decision in one sentence in the final summary, and continue**. Do not re-evaluate options you have already decided.
+- Limit planning: after reading the spec, the AGENTS.md and the affected package, write a task list and **start editing**. Do not deliberate for more than a few paragraphs without a tool call.
+- Work in this order, one file per step: library code, library tests, CLI command, README, then build and test.
+- Stop and ask only if the spec contradicts the AGENTS.md or a requirement cannot be met. Name the exact conflict.
+- After writing or changing a test or example, run `go vet` on the affected package before finishing. Fix every reported problem.
