@@ -41,11 +41,11 @@ func Test_ParseImageName(t *testing.T) {
 	})
 
 	t.Run("explicit docker.io", func(t *testing.T) {
-		registry, repo, tag, err := genericregistryutils.ParseImageName("docker.io/ubuntu:24.04")
+		registry, repo, tag, err := genericregistryutils.ParseImageName("docker.io/ubuntu:25.04")
 		require.NoError(t, err)
 		require.EqualValues(t, "docker.io", registry)
 		require.EqualValues(t, "library/ubuntu", repo)
-		require.EqualValues(t, "24.04", tag)
+		require.EqualValues(t, "25.04", tag)
 	})
 
 	t.Run("docker hub alias", func(t *testing.T) {

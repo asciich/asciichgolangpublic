@@ -12,7 +12,6 @@ import (
 const (
 	manifest2604 = `{"release":"26.04"}`
 	manifest2510 = `{"release":"25.10"}`
-	manifest2404 = `{"release":"24.04"}`
 )
 
 func Test_GetNewestVersionPinnedImageIdentifier_PrivateRegistry_Ubuntu(t *testing.T) {
@@ -22,7 +21,6 @@ func Test_GetNewestVersionPinnedImageIdentifier_PrivateRegistry_Ubuntu(t *testin
 		"noble":          manifest2604,
 		"noble-20261101": manifest2604, // Higher number but has a prefix: Must not win.
 		"25.10":          manifest2510,
-		"24.04":          manifest2404,
 	}
 
 	// Page size 2 simulates a registry limiting the number of tags per page.
@@ -45,7 +43,7 @@ func Test_GetNewestVersionPinnedImageIdentifier_PrivateRegistry_Ubuntu(t *testin
 	})
 
 	t.Run("older pinned tag returns the newest release", func(t *testing.T) {
-		ret, err := nativeregistryutils.GetNewestVersionPinnedImageIdentifier(ctx, host+"/ubuntu:24.04")
+		ret, err := nativeregistryutils.GetNewestVersionPinnedImageIdentifier(ctx, host+"/ubuntu:25.04")
 		require.NoError(t, err)
 		require.EqualValues(t, host+"/ubuntu:26.04", ret)
 	})
