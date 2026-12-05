@@ -3,15 +3,11 @@ package openhandsutils
 import (
 	"context"
 
+	"github.com/asciich/asciichgolangpublic/pkg/aiutils/openaiutils"
 	"github.com/asciich/asciichgolangpublic/pkg/environmentvariables"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
-)
-
-const (
-	OPENAI_BASE_URL_ENV_VAR = "OPENAI_BASE_URL"
-	OPENAI_API_KEY_ENV_VAR  = "OPENAI_API_KEY"
 )
 
 type ConfigureLlmProfileOptions struct {
@@ -45,14 +41,14 @@ func ConfigureLlmProfile(ctx context.Context, openHandsUrl string, options *Conf
 
 	if options.ReadFromEnv {
 		if baseUrl == "" {
-			baseUrl, err = environmentvariables.GetEnvValueAsString(ctx, OPENAI_BASE_URL_ENV_VAR, false)
+			baseUrl, err = environmentvariables.GetEnvValueAsString(ctx, openaiutils.OPENAI_BASE_URL_ENV_VAR, false)
 			if err != nil {
 				return err
 			}
 		}
 
 		if apiKey == "" {
-			apiKey, err = environmentvariables.GetEnvValueAsString(ctx, OPENAI_API_KEY_ENV_VAR, false)
+			apiKey, err = environmentvariables.GetEnvValueAsString(ctx, openaiutils.OPENAI_API_KEY_ENV_VAR, false)
 			if err != nil {
 				return err
 			}
@@ -60,11 +56,11 @@ func ConfigureLlmProfile(ctx context.Context, openHandsUrl string, options *Conf
 	}
 
 	if baseUrl == "" {
-		return tracederrors.TracedErrorEmptyString("baseUrl or " + OPENAI_BASE_URL_ENV_VAR)
+		return tracederrors.TracedErrorEmptyString("baseUrl or " + openaiutils.OPENAI_BASE_URL_ENV_VAR)
 	}
 
 	if apiKey == "" {
-		return tracederrors.TracedErrorEmptyString("apiKey or " + OPENAI_API_KEY_ENV_VAR)
+		return tracederrors.TracedErrorEmptyString("apiKey or " + openaiutils.OPENAI_API_KEY_ENV_VAR)
 	}
 
 	err = urlsutils.CheckIsUrl(baseUrl)

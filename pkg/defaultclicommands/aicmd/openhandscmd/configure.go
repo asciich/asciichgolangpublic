@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/asciich/asciichgolangpublic/pkg/aiutils/openaiutils"
 	"github.com/asciich/asciichgolangpublic/pkg/aiutils/openhandsutils"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -18,8 +19,8 @@ func NewConfigureCmd() *cobra.Command {
 		Short: short,
 		Long: short + `
 
-Reads the API token from '` + openhandsutils.OPENAI_API_KEY_ENV_VAR + `' env var.
-The base URL can be specified via '--openai-base-url' or the '` + openhandsutils.OPENAI_BASE_URL_ENV_VAR + `' env var.
+Reads the API token from '` + openaiutils.OPENAI_API_KEY_ENV_VAR + `' env var.
+The base URL can be specified via '--openai-base-url' or the '` + openaiutils.OPENAI_BASE_URL_ENV_VAR + `' env var.
 
 Usage:
   ` + os.Args[0] + ` ai openhands configure --url http://<openhands-host>:<port> --name <profile-name> --model <model-name> --openai-base-url http://<llm-host>:<port>/v1
@@ -81,7 +82,7 @@ Examples:
 	cmd.Flags().String("url", "", "URL to openhands. E.g: http://localhost:8000")
 	cmd.Flags().String("name", "", "Name for the LLM profile.")
 	cmd.Flags().String("model", "", "Model name to use. E.g: gpt-4, claude-3, etc.")
-	cmd.Flags().String("openai-base-url", "", "Base URL for the OpenAI-compatible API. Can also be read from "+openhandsutils.OPENAI_BASE_URL_ENV_VAR+" env var.")
+	cmd.Flags().String("openai-base-url", "", "Base URL for the OpenAI-compatible API. Can also be read from "+openaiutils.OPENAI_BASE_URL_ENV_VAR+" env var.")
 
 	return cmd
 }
