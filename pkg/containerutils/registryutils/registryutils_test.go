@@ -118,7 +118,7 @@ func Test_GetNewestVersionPinnedImageIdentifier(t *testing.T) {
 func Test_GetNewestVersionPinnedImageIdentifier_PrivateRegistry(t *testing.T) {
 	const (
 		manifestNew = `{"release":"26.04"}`
-		manifestOld = `{"release":"24.04"}`
+		manifestOld = `{"release":"25.04"}`
 	)
 
 	registry := testregistry.Start(
@@ -126,7 +126,7 @@ func Test_GetNewestVersionPinnedImageIdentifier_PrivateRegistry(t *testing.T) {
 		map[string]string{
 			"latest": manifestNew,
 			"26.04":  manifestNew,
-			"24.04":  manifestOld,
+			"25.04":  manifestOld,
 		},
 		0,
 	)
@@ -150,7 +150,7 @@ func Test_GetNewestVersionPinnedImageIdentifier_PrivateRegistry(t *testing.T) {
 		})
 
 		t.Run(impl.Name+"_private registry older pinned tag returns the newest release", func(t *testing.T) {
-			ret, err := impl.GetNewestVersionPinnedImageIdentifier(context.Background(), host+"/ubuntu:24.04")
+			ret, err := impl.GetNewestVersionPinnedImageIdentifier(context.Background(), host+"/ubuntu:25.04")
 			require.NoError(t, err)
 			require.EqualValues(t, host+"/ubuntu:26.04", ret)
 		})

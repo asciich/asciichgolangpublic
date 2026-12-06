@@ -14,7 +14,7 @@ import (
 //   - A tag with prefix like "archlinux:base-20260419.0.517065" keeps its prefix "base-" and returns
 //     the newest "archlinux:base-<version>".
 //   - Images of a private registry like "harbor.example.com/ubuntu:latest" are supported as well.
-//     The returned identifier contains the registry, e.g. "harbor.example.com/ubuntu:26.04".
+//     The returned identifier contains the registry, e.g. "harbor.example.com/ubuntu:25.04".
 func ExampleGetNewestVersionPinnedImageIdentifier() {
 	ctx := context.Background()
 
@@ -34,7 +34,7 @@ func ExampleGetNewestVersionPinnedImageIdentifier() {
 		}
 
 		// The result depends on the current state of the registry,
-		// e.g. "ubuntu:26.04", "archlinux:base-20261129.0.632636" or "harbor.example.com/ubuntu:26.04".
+		// e.g. "ubuntu:25.04", "archlinux:base-20261129.0.632636" or "harbor.example.com/ubuntu:25.04".
 		fmt.Println(identifier)
 	}
 }

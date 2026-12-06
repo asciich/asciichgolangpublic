@@ -27,7 +27,7 @@ import (
 
 // Since we delete the image in this tests:
 // Use a pinned ubuntu version not used in other packages might tested at the same time.
-const ubuntImageName = "ubuntu:26.04"
+const ubuntImageName = "ubuntu:24.04"
 
 func getCtx() context.Context {
 	return contextutils.ContextVerbose()
