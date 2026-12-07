@@ -20,6 +20,8 @@ Usage:
 	}
 
 	cmd.AddCommand(
+		NewCheckContainsNoPhoneNumbersCmd(),
+		NewContainsPhoneNumberCmd(),
 		NewPdf2TextCmd(),
 	)
 
