@@ -1,6 +1,6 @@
 # x509utils specifications
 
-This are the specifications for the [`x509utils` package](README.md).
+These are the specifications for the [`x509utils` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

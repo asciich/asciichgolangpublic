@@ -1,6 +1,6 @@
 # kubeconfigutils specifications
 
-This are the specifications for the [`kubeconfigutils` package](README.md).
+These are the specifications for the [`kubeconfigutils` package](README.md).
 
 This document extends the parent specifications [kubernetesutils.spec.md](../kubernetesutils.spec.md).
 

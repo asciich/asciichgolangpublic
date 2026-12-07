@@ -1,6 +1,6 @@
 # testcase specifications
 
-This are the specifications for the [`testcase` package](README.md).
+These are the specifications for the [`testcase` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

@@ -1,6 +1,6 @@
 # osutils specifications
 
-This are the specifications for the [`osutils` package](README.md).
+These are the specifications for the [`osutils` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

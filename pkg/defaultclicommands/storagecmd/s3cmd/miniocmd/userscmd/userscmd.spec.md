@@ -1,6 +1,6 @@
 # userscmd specifications
 
-This are the specifications for the [`userscmd` package](README.md).
+These are the specifications for the [`userscmd` package](README.md).
 
 This document extends the parent specifications [defaultclicommands.spec.md](../../../../defaultclicommands.spec.md).
 

@@ -1,6 +1,6 @@
 # nativehost specifications
 
-This are the specifications for the [`nativehost` package](README.md).
+These are the specifications for the [`nativehost` package](README.md).
 
 This document extends the parent specifications [hostsutils.spec.md](../hostsutils.spec.md).
 

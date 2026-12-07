@@ -1,6 +1,6 @@
 # commandexecutor specifications
 
-This are the specifications for the [`commandexecutor` package](README.md).
+These are the specifications for the [`commandexecutor` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

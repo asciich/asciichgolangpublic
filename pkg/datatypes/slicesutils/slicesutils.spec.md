@@ -1,6 +1,6 @@
 # slicesutils specifications
 
-This are the specifications for the [`slicesutils` package](README.md).
+These are the specifications for the [`slicesutils` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

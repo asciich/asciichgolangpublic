@@ -1,6 +1,6 @@
 # backupcmd specifications
 
-This are the specifications for the [`backupcmd` package](README.md).
+These are the specifications for the [`backupcmd` package](README.md).
 
 This document extends the parent specifications [volumescmd.spec.md](../volumescmd.spec.md).
 

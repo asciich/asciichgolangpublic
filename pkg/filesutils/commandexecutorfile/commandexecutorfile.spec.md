@@ -1,6 +1,6 @@
 # commandexecutorfile specifications
 
-This are the specifications for the [`commandexecutorfile` package](README.md).
+These are the specifications for the [`commandexecutorfile` package](README.md).
 
 This document extends the parent specifications [filesutils.spec.md](../filesutils.spec.md).
 

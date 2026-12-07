@@ -1,6 +1,6 @@
 # kubernetestestsshserver specifications
 
-This are the specifications for the [`kubernetestestsshserver` package](README.md).
+These are the specifications for the [`kubernetestestsshserver` package](README.md).
 
 This document extends the parent specifications [kubernetesutils.spec.md](../kubernetesutils.spec.md).
 

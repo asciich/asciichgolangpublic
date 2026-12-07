@@ -1,6 +1,6 @@
 # commandexecutorinstall specifications
 
-This are the specifications for the [`commandexecutorinstall` package](README.md).
+These are the specifications for the [`commandexecutorinstall` package](README.md).
 
 This document extends the parent specifications [installutils.spec.md](../installutils.spec.md).
 

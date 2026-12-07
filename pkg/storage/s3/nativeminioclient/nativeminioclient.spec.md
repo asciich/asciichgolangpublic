@@ -1,6 +1,6 @@
 # nativeminioclient specifications
 
-This are the specifications for the [`nativeminioclient` package](README.md).
+These are the specifications for the [`nativeminioclient` package](README.md).
 
 This document extends the parent specifications [s3.spec.md](../s3.spec.md).
 
