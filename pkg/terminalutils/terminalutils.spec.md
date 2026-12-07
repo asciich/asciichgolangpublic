@@ -1,6 +1,6 @@
 # terminalutils specifications
 
-This are the specifications for the [`terminalutils` package](README.md).
+These are the specifications for the [`terminalutils` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

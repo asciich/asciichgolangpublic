@@ -1,6 +1,6 @@
 # hostsutils specifications
 
-This are the specifications for the [`hostsutils` package](README.md).
+These are the specifications for the [`hostsutils` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

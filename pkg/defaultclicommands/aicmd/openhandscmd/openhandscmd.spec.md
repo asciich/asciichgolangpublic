@@ -1,6 +1,6 @@
 # openhandscmd specifications
 
-This are the specifications for the [`openhandscmd` package](README.md).
+These are the specifications for the [`openhandscmd` package](README.md).
 
 This document extends the parent specifications [defaultclicommands.spec.md](../../defaultclicommands.spec.md).
 

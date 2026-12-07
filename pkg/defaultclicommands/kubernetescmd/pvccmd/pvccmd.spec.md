@@ -1,6 +1,6 @@
 # pvccmd specifications
 
-This are the specifications for the [`pvccmd` package](README.md).
+These are the specifications for the [`pvccmd` package](README.md).
 
 This document extends the parent specifications [defaultclicommands.spec.md](../../defaultclicommands.spec.md).
 

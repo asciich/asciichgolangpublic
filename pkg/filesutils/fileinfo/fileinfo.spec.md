@@ -1,6 +1,6 @@
 # fileinfo specifications
 
-This are the specifications for the [`fileinfo` package](README.md).
+These are the specifications for the [`fileinfo` package](README.md).
 
 This document extends the parent specifications [filesutils.spec.md](../filesutils.spec.md).
 

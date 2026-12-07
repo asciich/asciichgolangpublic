@@ -1,6 +1,6 @@
 # dnsutils specifications
 
-This are the specifications for the [`dnsutils` package](README.md).
+These are the specifications for the [`dnsutils` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

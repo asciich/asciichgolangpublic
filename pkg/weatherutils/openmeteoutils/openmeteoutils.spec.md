@@ -1,6 +1,6 @@
 # openmeteoutils specifications
 
-This are the specifications for the [`openmeteoutils` package](README.md).
+These are the specifications for the [`openmeteoutils` package](README.md).
 
 This document extends the parent specifications [weatherutils.spec.md](../weatherutils.spec.md).
 

@@ -1,3 +1,9 @@
+# ollamacmd specifications
+
+These are the specifications for the [`ollamacmd` package](README.md).
+
+This document extends the parent specifications [defaultclicommands.spec.md](../../defaultclicommands.spec.md).
+
 ### Design decisions (binding, do not re-discuss)
 
 - **Scope:** Only `send-prompt` gains `--host` and the env var handling. `describe-image` and `ocr` keep their current behavior.

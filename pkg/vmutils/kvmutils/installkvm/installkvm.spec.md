@@ -1,6 +1,6 @@
 # installkvm specifications
 
-This are the specifications for the [`installkvm` package](README.md).
+These are the specifications for the [`installkvm` package](README.md).
 
 This document extends the parent specifications [kvmutils.spec.md](../kvmutils.spec.md).
 

@@ -1,6 +1,6 @@
 # installutils specifications
 
-This are the specifications for the [`installutils` package](README.md).
+These are the specifications for the [`installutils` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 

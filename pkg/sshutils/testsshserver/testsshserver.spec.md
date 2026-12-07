@@ -1,6 +1,6 @@
 # testsshserver specifications
 
-This are the specifications for the [`testsshserver` package](README.md).
+These are the specifications for the [`testsshserver` package](README.md).
 
 This document extends the parent specifications [sshutils.spec.md](../sshutils.spec.md).
 

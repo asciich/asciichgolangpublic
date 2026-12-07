@@ -1,6 +1,6 @@
 # sshutils specifications
 
-This are the specifications for the [`sshutils` package](README.md).
+These are the specifications for the [`sshutils` package](README.md).
 
 This document extends the [AGENTS.md](/AGENTS.md).
 
