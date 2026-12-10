@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"slices"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -375,6 +376,8 @@ func (k *CommandExecutorKvmHypervisor) ListVolumeNames(ctx context.Context) (vol
 
 		volumeNames = append(volumeNames, nameToAdd)
 	}
+
+	sort.Strings(volumeNames)
 
 	return volumeNames, nil
 }

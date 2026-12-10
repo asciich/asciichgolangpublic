@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"net/url"
+	"sort"
 	"sync"
 
 	"github.com/digitalocean/go-libvirt"
@@ -784,6 +785,8 @@ func (k *NativeKvmHypervisor) ListVolumeNames(ctx context.Context) (volumeNames 
 
 		volumeNames = append(volumeNames, nameToAdd)
 	}
+
+	sort.Strings(volumeNames)
 
 	return volumeNames, nil
 }

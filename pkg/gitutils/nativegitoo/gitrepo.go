@@ -3,6 +3,7 @@ package nativegitoo
 import (
 	"context"
 	"path/filepath"
+	"sort"
 	"time"
 
 	"github.com/go-git/go-git/v5"
@@ -618,6 +619,8 @@ func (n *NativeGitRepository) ListBranchNames(ctx context.Context) (branchNames 
 	if err != nil {
 		return nil, tracederrors.TracedErrorf("Iterate branches in git repository '%s' on '%s' failed: %w", path, hostDescription, err)
 	}
+
+	sort.Strings(branchNames)
 
 	logging.LogInfoByCtxf(ctx, "List branch names in git repository '%s' on '%s' finished. Found '%d' branches.", path, hostDescription, len(branchNames))
 

@@ -2,13 +2,13 @@ package nativeminioclient_test
 
 import (
 	"context"
-	"net/url"
 	"testing"
 
 	"github.com/minio/minio-go/v7"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/asciich/asciichgolangpublic/pkg/storage/s3/nativeminioclient"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
 )
 
 func TestGetDownloadUrl(t *testing.T) {
@@ -224,7 +224,7 @@ func TestGetDownloadUrlByEndpoint(t *testing.T) {
 func newTestClient(t *testing.T, endpoint string) *minio.Client {
 	t.Helper()
 
-	parsedURL, err := url.Parse(endpoint)
+	parsedURL, err := urlsutils.ParseUrl(context.Background(), endpoint, nil)
 	require.NoError(t, err)
 
 	client, err := minio.New(parsedURL.Host, &minio.Options{
