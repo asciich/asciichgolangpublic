@@ -99,7 +99,7 @@ func EnsureEndsWithLineBreak(input string) (ensuredLineBreak string) {
 	return ensuredLineBreak
 }
 
-func EnsureFirstCharLowercase(input string) (firstCharUppercase string) {
+func EnsureFirstCharLowercase(input string) (firstCharLowercase string) {
 	if input == "" {
 		return ""
 	}
@@ -109,9 +109,9 @@ func EnsureFirstCharLowercase(input string) (firstCharUppercase string) {
 	}
 
 	firstChar := string(input[0])
-	firstCharUppercase = strings.ToLower(firstChar) + input[1:]
+	firstCharLowercase = strings.ToLower(firstChar) + input[1:]
 
-	return firstCharUppercase
+	return firstCharLowercase
 }
 
 func EnsureFirstCharUppercase(input string) (firstCharUppercase string) {

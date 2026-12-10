@@ -1079,6 +1079,8 @@ func (c *CommandExecutorKubernetes) ListNodeNames(ctx context.Context) ([]string
 		nodeNames = append(nodeNames, toAdd)
 	}
 
+	sort.Strings(nodeNames)
+
 	logging.LogInfoByCtxf(ctx, "The kubernetes cluster has '%d' nodes.", len(nodeNames))
 
 	return nodeNames, nil

@@ -2,6 +2,7 @@ package nativegitoo
 
 import (
 	"context"
+	"sort"
 	"time"
 
 	git "github.com/go-git/go-git/v5"
@@ -111,6 +112,8 @@ func (n *NativeGitRepository) ListTagNames(ctx context.Context) (tagNames []stri
 	if err != nil {
 		return nil, tracederrors.TracedErrorf("Iterate tags for git repository '%s' failed: %w", path, err)
 	}
+
+	sort.Strings(tagNames)
 
 	return tagNames, nil
 }

@@ -1587,6 +1587,8 @@ func (l *LocalGitRepository) ListTagNames(ctx context.Context) (tagNames []strin
 		tagNames = append(tagNames, toAdd)
 	}
 
+	sort.Strings(tagNames)
+
 	return tagNames, nil
 }
 

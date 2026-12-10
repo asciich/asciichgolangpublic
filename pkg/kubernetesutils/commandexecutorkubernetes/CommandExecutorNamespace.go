@@ -424,6 +424,8 @@ func (c *CommandExecutorNamespace) ListRoleNames(ctx context.Context) (roleNames
 		roleNames = append(roleNames, roleName)
 	}
 
+	sort.Strings(roleNames)
+
 	return roleNames, nil
 }
 
@@ -2059,6 +2061,8 @@ func (c *CommandExecutorNamespace) ListCronJobNames(ctx context.Context) ([]stri
 			names = append(names, parts[1])
 		}
 	}
+
+	sort.Strings(names)
 
 	return names, nil
 }
