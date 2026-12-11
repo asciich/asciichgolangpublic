@@ -1,6 +1,7 @@
 package hostreconciler
 
 import (
+	"context"
 	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/netutils/networkcardutils/genericnetworkcardutils"
@@ -57,7 +58,7 @@ func (p *PackagesConfig) hasActions() bool {
 // validatePackagesInstall returns an error if an entry in 'install' is empty, contains whitespace, starts with '-',
 // is defined more than once or is an unsupported package URL.
 // An empty list is valid.
-func validatePackagesInstall(install []string) error {
+func validatePackagesInstall(ctx context.Context, install []string) error {
 	seen := map[string]bool{}
 
 	for i, name := range install {
@@ -74,7 +75,7 @@ func validatePackagesInstall(install []string) error {
 		}
 
 		if packageurl.IsURL(name) {
-			err := packageurl.Validate(name)
+			err := packageurl.Validate(ctx, name)
 			if err != nil {
 				return tracederrors.TracedErrorf("Invalid entry in 'packages.system.install': %w", err)
 			}

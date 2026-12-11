@@ -101,7 +101,7 @@ func ReconcileOnce(ctx context.Context, source Source, options *hostreconcilerop
 		return tracederrors.TracedError("source returned a nil packages config")
 	}
 
-	err = validatePackagesInstall(packagesConfig.System.Install)
+	err = validatePackagesInstall(ctx, packagesConfig.System.Install)
 	if err != nil {
 		return err
 	}

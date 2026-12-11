@@ -15,6 +15,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/netutils/iputils"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
 	"github.com/asciich/asciichgolangpublic/pkg/vmutils/kvmutils/kvmutilsgeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/vmutils/kvmutils/kvmutilsinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/vmutils/kvmutils/kvmutilsoptions"
@@ -62,11 +63,14 @@ func NewKvmHypervisor() (kvmHypervisor *NativeKvmHypervisor) {
 // Connection handling
 // ---------------------------------------------------------------------------
 
-func (k *NativeKvmHypervisor) getConnectionURI() (uri *url.URL, err error) {
+func (k *NativeKvmHypervisor) getConnectionURI(ctx context.Context) (uri *url.URL, err error) {
 	if k.useLocalhost {
-		uri, err = url.Parse(string(libvirt.QEMUSystem))
-		if err != nil {
-			return nil, tracederrors.TracedErrorf("failed to parse local libvirt URI: %w", err)
+		// 'qemu:///system' is the well-known local libvirt URI. It has no host part,
+		// therefore urlsutils.ParseUrl (which always requires a host) does not apply here.
+		// The URI is constructed as-is without any parsing of external input.
+		uri = &url.URL{
+			Scheme: "qemu",
+			Path:   "/system",
 		}
 
 		return uri, nil
@@ -88,7 +92,7 @@ func (k *NativeKvmHypervisor) getConnectionURI() (uri *url.URL, err error) {
 
 	// Use libvirt's own remote transport so the native implementation still
 	// works against remote hypervisors without shelling out to virsh.
-	uri, err = url.Parse(fmt.Sprintf("qemu+ssh://%s/system", hostname))
+	uri, err = urlsutils.ParseUrl(ctx, fmt.Sprintf("qemu+ssh://%s/system", hostname), nil)
 	if err != nil {
 		return nil, tracederrors.TracedErrorf("failed to parse remote libvirt URI for host '%s': %w", hostname, err)
 	}
@@ -106,7 +110,7 @@ func (k *NativeKvmHypervisor) getLibvirtConnection(ctx context.Context) (connect
 		return k.libvirtConnection, nil
 	}
 
-	uri, err := k.getConnectionURI()
+	uri, err := k.getConnectionURI(ctx)
 	if err != nil {
 		return nil, err
 	}

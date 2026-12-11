@@ -23,7 +23,7 @@ func (p *PackageManagerGeneric) urlPackageFormat() (packageurl.Format, error) {
 
 // validateURLs returns an error if a URL is not supported or its package file type does not match the detected package manager.
 // Called before anything is changed.
-func (p *PackageManagerGeneric) validateURLs(urls []string) error {
+func (p *PackageManagerGeneric) validateURLs(ctx context.Context, urls []string) error {
 	if len(urls) == 0 {
 		return nil
 	}
@@ -34,7 +34,7 @@ func (p *PackageManagerGeneric) validateURLs(urls []string) error {
 	}
 
 	for _, entry := range urls {
-		fileName, err := packageurl.FileName(entry)
+		fileName, err := packageurl.FileName(ctx, entry)
 		if err != nil {
 			return err
 		}

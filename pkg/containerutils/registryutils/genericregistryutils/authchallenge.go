@@ -1,10 +1,11 @@
 package genericregistryutils
 
 import (
-	"net/url"
+	"context"
 	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
 )
 
 // AuthChallenge is a parsed "WWW-Authenticate" response header of a registry.
@@ -89,11 +90,10 @@ func readQuotedString(s string) (value string, rest string, err error) {
 	return "", "", tracederrors.TracedError("quoted string is not terminated")
 }
 
-// GetBearerTokenUrl returns the URL to request an anonymous token for a "bearer" challenge.
+// GetBearerTokenUrl returns the URL to request a bearer token from the registry.
 //
-// The "service" and "scope" of the challenge are added as query parameters to the "realm".
 // An error is returned if the challenge is not a bearer challenge or the realm is not a http(s) URL.
-func GetBearerTokenUrl(challenge *AuthChallenge) (string, error) {
+func GetBearerTokenUrl(ctx context.Context, challenge *AuthChallenge) (string, error) {
 	if challenge == nil {
 		return "", tracederrors.TracedErrorNil("challenge")
 	}
@@ -107,7 +107,7 @@ func GetBearerTokenUrl(challenge *AuthChallenge) (string, error) {
 		return "", tracederrors.TracedError("The bearer challenge has no realm.")
 	}
 
-	parsed, err := url.Parse(realm)
+	parsed, err := urlsutils.ParseUrl(ctx, realm, nil)
 	if err != nil {
 		return "", tracederrors.TracedErrorf("The realm '%s' is not a valid URL: %w", realm, err)
 	}

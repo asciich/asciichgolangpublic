@@ -101,7 +101,7 @@ func Download(ctx context.Context, commandExecutor commandexecutorinterfaces.Com
 		return "", tracederrors.TracedErrorNil("commandExecutor")
 	}
 
-	err := Validate(rawURL)
+	err := Validate(ctx, rawURL)
 	if err != nil {
 		return "", err
 	}
@@ -231,7 +231,7 @@ func Plan(ctx context.Context, commandExecutor commandexecutorinterfaces.Command
 		return nil, false, tracederrors.TracedErrorNil("commandExecutor")
 	}
 
-	fileName, err := FileName(entry)
+	fileName, err := FileName(ctx, entry)
 	if err != nil {
 		return nil, false, err
 	}

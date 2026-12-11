@@ -134,7 +134,7 @@ func isCommandAvailable(ctx context.Context, commandExecutor commandexecutorinte
 func (p *PackageManagerGeneric) InstallPackages(ctx context.Context, packageNames []string, options *packagemanageroptions.InstallPackageOptions) error {
 	names, urls := packageurl.Split(packageNames)
 
-	err := p.validateURLs(urls)
+	err := p.validateURLs(ctx, urls)
 	if err != nil {
 		return err
 	}
@@ -179,7 +179,7 @@ func (p *PackageManagerGeneric) installPackagesByName(ctx context.Context, packa
 func (p *PackageManagerGeneric) IsPackagesInstalled(ctx context.Context, packageNames []string) (bool, error) {
 	names, urls := packageurl.Split(packageNames)
 
-	err := p.validateURLs(urls)
+	err := p.validateURLs(ctx, urls)
 	if err != nil {
 		return false, err
 	}
@@ -226,7 +226,7 @@ func (p *PackageManagerGeneric) arePackagesInstalledByName(ctx context.Context, 
 // The entry is a package name or an 'https' URL of a package file (see packageurl).
 func (p *PackageManagerGeneric) IsPackageInstalled(ctx context.Context, packageName string) (bool, error) {
 	if packageurl.IsURL(packageName) {
-		err := p.validateURLs([]string{packageName})
+		err := p.validateURLs(ctx, []string{packageName})
 		if err != nil {
 			return false, err
 		}

@@ -19,6 +19,7 @@ import (
 
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
 )
 
 const (
@@ -190,7 +191,7 @@ func (o *OllamaProxyOptions) GetTargetUrlOrDefault(ctx context.Context) (*url.UR
 		logging.LogInfoByCtxf(ctx, "Using default ollama target url '%s'.", targetUrl)
 	}
 
-	parsed, err := url.Parse(targetUrl)
+	parsed, err := urlsutils.ParseUrl(ctx, targetUrl, nil)
 	if err != nil {
 		return nil, tracederrors.TracedErrorf("Unable to parse ollama target url '%s': %w", targetUrl, err)
 	}
