@@ -26,7 +26,7 @@ func Test_Validate(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := Validate(tt.entry)
+			err := Validate(t.Context(), tt.entry)
 			if tt.expectErr && err == nil {
 				t.Fatalf("expected an error for '%s' but got none", tt.entry)
 			}
@@ -38,7 +38,7 @@ func Test_Validate(t *testing.T) {
 }
 
 func Test_FileName(t *testing.T) {
-	got, err := FileName("https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0-1_arm64.deb")
+	got, err := FileName(t.Context(), "https://github.com/arduino/arduino-cli/releases/download/v1.6.0/arduino-cli_1.6.0-1_arm64.deb")
 	if err != nil || got != "arduino-cli_1.6.0-1_arm64.deb" {
 		t.Fatalf("unexpected result '%s' '%v'", got, err)
 	}

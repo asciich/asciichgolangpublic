@@ -186,7 +186,7 @@ func (r *registryV2Backend) requestAnonymousToken(ctx context.Context, wwwAuthen
 		return tracederrors.TracedErrorf("Registry '%s' requires '%s' authentication. %s", r.registry, challenge.Scheme, authenticationHint)
 	}
 
-	tokenUrl, err := genericregistryutils.GetBearerTokenUrl(challenge)
+	tokenUrl, err := genericregistryutils.GetBearerTokenUrl(ctx, challenge)
 	if err != nil {
 		return err
 	}

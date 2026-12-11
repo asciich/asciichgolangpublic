@@ -1,11 +1,12 @@
 package genericregistryutils_test
 
 import (
-	"net/url"
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/registryutils/genericregistryutils"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
 )
 
 const harborChallenge = `Bearer realm="https://harbor.k8sinfra.asciich.ch/service/token",service="harbor-registry",scope="repository:containerimages-public/a-helper:pull"`
@@ -84,14 +85,16 @@ func Test_ParseAuthChallenge(t *testing.T) {
 }
 
 func Test_GetBearerTokenUrl(t *testing.T) {
+	ctx := context.Background()
+
 	t.Run("harbor challenge", func(t *testing.T) {
 		challenge, err := genericregistryutils.ParseAuthChallenge(harborChallenge)
 		require.NoError(t, err)
 
-		tokenUrl, err := genericregistryutils.GetBearerTokenUrl(challenge)
+		tokenUrl, err := genericregistryutils.GetBearerTokenUrl(ctx, challenge)
 		require.NoError(t, err)
 
-		parsed, err := url.Parse(tokenUrl)
+		parsed, err := urlsutils.ParseUrl(ctx, tokenUrl, nil)
 		require.NoError(t, err)
 		require.EqualValues(t, "https", parsed.Scheme)
 		require.EqualValues(t, "harbor.k8sinfra.asciich.ch", parsed.Host)
@@ -101,13 +104,13 @@ func Test_GetBearerTokenUrl(t *testing.T) {
 	})
 
 	t.Run("existing query of the realm is kept", func(t *testing.T) {
-		tokenUrl, err := genericregistryutils.GetBearerTokenUrl(&genericregistryutils.AuthChallenge{
+		tokenUrl, err := genericregistryutils.GetBearerTokenUrl(ctx, &genericregistryutils.AuthChallenge{
 			Scheme: "bearer",
 			Params: map[string]string{"realm": "https://example.com/token?account=anonymous", "service": "svc"},
 		})
 		require.NoError(t, err)
 
-		parsed, err := url.Parse(tokenUrl)
+		parsed, err := urlsutils.ParseUrl(ctx, tokenUrl, nil)
 		require.NoError(t, err)
 		require.EqualValues(t, "anonymous", parsed.Query().Get("account"))
 		require.EqualValues(t, "svc", parsed.Query().Get("service"))
@@ -115,7 +118,7 @@ func Test_GetBearerTokenUrl(t *testing.T) {
 	})
 
 	t.Run("http realm is allowed", func(t *testing.T) {
-		tokenUrl, err := genericregistryutils.GetBearerTokenUrl(&genericregistryutils.AuthChallenge{
+		tokenUrl, err := genericregistryutils.GetBearerTokenUrl(ctx, &genericregistryutils.AuthChallenge{
 			Scheme: "bearer",
 			Params: map[string]string{"realm": "http://127.0.0.1:5001/token"},
 		})
@@ -124,7 +127,7 @@ func Test_GetBearerTokenUrl(t *testing.T) {
 	})
 
 	t.Run("basic challenge", func(t *testing.T) {
-		_, err := genericregistryutils.GetBearerTokenUrl(&genericregistryutils.AuthChallenge{
+		_, err := genericregistryutils.GetBearerTokenUrl(ctx, &genericregistryutils.AuthChallenge{
 			Scheme: "basic",
 			Params: map[string]string{"realm": "https://example.com/token"},
 		})
@@ -132,12 +135,12 @@ func Test_GetBearerTokenUrl(t *testing.T) {
 	})
 
 	t.Run("missing realm", func(t *testing.T) {
-		_, err := genericregistryutils.GetBearerTokenUrl(&genericregistryutils.AuthChallenge{Scheme: "bearer", Params: map[string]string{}})
+		_, err := genericregistryutils.GetBearerTokenUrl(ctx, &genericregistryutils.AuthChallenge{Scheme: "bearer", Params: map[string]string{}})
 		require.Error(t, err)
 	})
 
 	t.Run("realm is not a http url", func(t *testing.T) {
-		_, err := genericregistryutils.GetBearerTokenUrl(&genericregistryutils.AuthChallenge{
+		_, err := genericregistryutils.GetBearerTokenUrl(ctx, &genericregistryutils.AuthChallenge{
 			Scheme: "bearer",
 			Params: map[string]string{"realm": "file:///etc/passwd"},
 		})
@@ -145,7 +148,7 @@ func Test_GetBearerTokenUrl(t *testing.T) {
 	})
 
 	t.Run("nil challenge", func(t *testing.T) {
-		_, err := genericregistryutils.GetBearerTokenUrl(nil)
+		_, err := genericregistryutils.GetBearerTokenUrl(ctx, nil)
 		require.Error(t, err)
 	})
 }

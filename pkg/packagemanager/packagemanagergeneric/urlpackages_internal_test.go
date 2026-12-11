@@ -28,7 +28,7 @@ func Test_validateURLs(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			p := &PackageManagerGeneric{packageType: tt.manager}
 
-			err := p.validateURLs(tt.urls)
+			err := p.validateURLs(t.Context(), tt.urls)
 			if tt.expectErr && err == nil {
 				t.Fatal("expected an error but got none")
 			}

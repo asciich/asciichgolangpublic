@@ -29,7 +29,7 @@ func Test_validatePackagesInstall(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := validatePackagesInstall(tt.install)
+			err := validatePackagesInstall(t.Context(), tt.install)
 			if tt.expectErr && err == nil {
 				t.Fatalf("expected an error for %v but got none", tt.install)
 			}

@@ -4,12 +4,13 @@
 package packageurl
 
 import (
-	"net/url"
+	"context"
 	"path"
 	"regexp"
 	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
 )
 
 // Format is the format of a package file.
@@ -62,12 +63,12 @@ func FormatOfFileName(fileName string) (Format, bool) {
 // FileName validates the package URL and returns the file name of the package file.
 //
 // Supported are 'https' URLs without credentials which point to a '.deb' or '.pkg.tar[.<compression>]' file.
-func FileName(entry string) (string, error) {
+func FileName(ctx context.Context, entry string) (string, error) {
 	if strings.ContainsAny(entry, " \t\r\n") {
 		return "", tracederrors.TracedErrorf("Package URL '%s' contains whitespace.", entry)
 	}
 
-	u, err := url.Parse(entry)
+	u, err := urlsutils.ParseUrl(ctx, entry, nil)
 	if err != nil {
 		return "", tracederrors.TracedErrorf("Package URL '%s' is invalid: %w", entry, err)
 	}
@@ -103,8 +104,8 @@ func FileName(entry string) (string, error) {
 }
 
 // Validate returns an error if the entry is not a supported package URL.
-func Validate(entry string) error {
-	_, err := FileName(entry)
+func Validate(ctx context.Context, entry string) error {
+	_, err := FileName(ctx, entry)
 	return err
 }
 
