@@ -115,3 +115,29 @@ func TestNewChatBotOptions_GetPort(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestNewChatBotOptions_NameAndDescription(t *testing.T) {
+	t.Run("defaults", func(t *testing.T) {
+		options := &chatbotutilsoptions.NewChatBotOptions{}
+		require.EqualValues(t, chatbotutilsoptions.DefaultName, options.GetName())
+		require.EqualValues(t, chatbotutilsoptions.DefaultDescription, options.GetDescription())
+	})
+
+	t.Run("configured values are stripped", func(t *testing.T) {
+		options := &chatbotutilsoptions.NewChatBotOptions{Name: " ping-bot\n", Description: "  My bot. "}
+		require.EqualValues(t, "ping-bot", options.GetName())
+		require.EqualValues(t, "My bot.", options.GetDescription())
+	})
+
+	t.Run("whitespace only values result in the defaults", func(t *testing.T) {
+		options := &chatbotutilsoptions.NewChatBotOptions{Name: "  ", Description: "\n"}
+		require.EqualValues(t, chatbotutilsoptions.DefaultName, options.GetName())
+		require.EqualValues(t, chatbotutilsoptions.DefaultDescription, options.GetDescription())
+	})
+
+	t.Run("nil options result in the defaults", func(t *testing.T) {
+		var options *chatbotutilsoptions.NewChatBotOptions
+		require.EqualValues(t, chatbotutilsoptions.DefaultName, options.GetName())
+		require.EqualValues(t, chatbotutilsoptions.DefaultDescription, options.GetDescription())
+	})
+}

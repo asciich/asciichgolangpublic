@@ -2,11 +2,11 @@
 
 These are the specifications for the [`chatbotinterfaces` package](README.md).
 
-This document extends the [AGENTS.md](/AGENTS.md).
+This document extends the parent specifications [chatbotutils.spec.md](../chatbotutils.spec.md).
 
 ## General rules
 
-- This package only contains interfaces and no implementations. Implementations live in [`chatbotutils`](../chatbotutils/README.md) or in dedicated handler packages like [`chatbotmessagehandler`](../chatbotmessagehandler/README.md).
+- This package only contains interfaces and no implementations. Implementations live in [`chatbotutils`](../README.md) or in dedicated handler packages like [`chatbotmessagehandler`](../chatbotmessagehandler/README.md).
 - Messages are plain text. A handler processes a single message and returns a single response (stateless).
 - Conversations (multiple follow up messages) are currently not in focus and are not part of these interfaces.
 - Every handler must specify how specific or open its match is (e.g. exact or relaxed). This is part of the handler's documentation.
@@ -19,6 +19,10 @@ This document extends the [AGENTS.md](/AGENTS.md).
 - `MessageHandler` is the interface for a single message handler:
     - `Matches(ctx context.Context, message string) (bool, error)` returns `true` if the handler is responsible for the given message. It must be cheap and must not have side effects.
     - `Handle(ctx context.Context, message string) (string, error)` processes the message and returns the response text. It is only called if `Matches` returned `true`.
+- `CommandDescriber` is an optional interface a `MessageHandler` can implement to be listed by the `help` command:
+    - `Commands() []CommandDescription` returns the commands the handler responds to.
+    - `CommandDescription` has the fields `Triggers []string` (the messages triggering the command, e.g. `time`, `date`, `now`) and `Description string` (a short description of what the command does).
+    - Handlers which do not implement `CommandDescriber` work as usual but are not listed by the `help` command.
 - The chatbot calls `Matches` on the handlers in the order of the `MessageHandler` list and executes `Handle` of the first handler that matches. If `Matches` returns an error, processing is aborted and the error is returned.
 - `ErrNoMatchingHandler` is returned by the chatbot if no handler matches a message. Use `errors.Is` to check for it.
 - Example: A handler with an exact match `TrigGer` only matches the message `TrigGer`. It does not match `trigger` or ` TrigGer `.

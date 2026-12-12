@@ -2,7 +2,7 @@
 
 These are the specifications for the [`chatbotmessagehandler` package](README.md).
 
-This document extends the [AGENTS.md](/AGENTS.md).
+This document extends the parent specifications [chatbotutils.spec.md](../chatbotutils.spec.md).
 
 ## General rules
 
@@ -21,6 +21,7 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - Responds with the current time formatted as RFC 3339, e.g. `2026-12-12T00:27:00+01:00`.
     - Accepts `nil` as options, in which case all defaults are used.
 - `Handle` must only be called after `Matches` returned `true`. Otherwise an error wrapping `chatbotinterfaces.ErrNoMatchingHandler` is returned.
+    - The handlers do not log the message. If no handler took a request, this is logged by [`chatbotutils`](../README.md).
 - Example usage:
     - `MessageHandler: []chatbotinterfaces.MessageHandler{NewPingHandler(), NewTimeHandler(nil)}`
 

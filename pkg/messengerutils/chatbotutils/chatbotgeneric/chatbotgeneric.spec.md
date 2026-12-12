@@ -2,7 +2,7 @@
 
 These are the specifications for the [`chatbotgeneric` package](README.md).
 
-This document extends the [AGENTS.md](/AGENTS.md).
+This document extends the parent specifications [chatbotutils.spec.md](../chatbotutils.spec.md).
 
 ## General rules
 

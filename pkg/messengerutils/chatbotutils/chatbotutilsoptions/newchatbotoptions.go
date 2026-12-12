@@ -4,15 +4,32 @@
 package chatbotutilsoptions
 
 import (
+	"strings"
+
 	"github.com/asciich/asciichgolangpublic/pkg/messengerutils/chatbotutils/chatbotinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
-// DefaultPort is the port used if NewChatBotOptions.Port is not set.
-const DefaultPort = 8080
+const (
+	// DefaultPort is the port used if NewChatBotOptions.Port is not set.
+	DefaultPort = 8080
+
+	// DefaultName is the name of the chatbot used if NewChatBotOptions.Name is not set.
+	DefaultName = "chatbot"
+
+	// DefaultDescription is the description of the chatbot used if NewChatBotOptions.Description is not set.
+	DefaultDescription = "A simple stateless chatbot."
+)
 
 // NewChatBotOptions are the options for chatbotutils.NewChatbot.
 type NewChatBotOptions struct {
+	// Name is the name of the chatbot shown by the help command. Default is DefaultName.
+	Name string
+
+	// Description is the description of the chatbot shown by the help command.
+	// Default is DefaultDescription.
+	Description string
+
 	// Webhook enables the webhook. If true a webserver providing
 	// /api/v1/webhook/process_message is started. Default is false.
 	Webhook bool
@@ -25,9 +42,43 @@ type NewChatBotOptions struct {
 	// Requires Webhook. Default is false.
 	Metrics bool
 
+	// ZulipToken is the token of the Zulip outgoing webhook bot. If set, Zulip
+	// requests must contain the same token, otherwise they are rejected.
+	// If empty the token is not checked. Plain text requests are not affected.
+	ZulipToken string
+
 	// MessageHandler is the list of message handlers. The first matching
 	// handler is executed. Required, at least one handler.
+	// A help handler is added automatically in front of them.
 	MessageHandler []chatbotinterfaces.MessageHandler
+}
+
+// GetName returns the stripped name or DefaultName if no name is set.
+func (n *NewChatBotOptions) GetName() string {
+	if n == nil {
+		return DefaultName
+	}
+
+	ret := strings.TrimSpace(n.Name)
+	if ret == "" {
+		return DefaultName
+	}
+
+	return ret
+}
+
+// GetDescription returns the stripped description or DefaultDescription if no description is set.
+func (n *NewChatBotOptions) GetDescription() string {
+	if n == nil {
+		return DefaultDescription
+	}
+
+	ret := strings.TrimSpace(n.Description)
+	if ret == "" {
+		return DefaultDescription
+	}
+
+	return ret
 }
 
 // GetPort returns the configured port or DefaultPort if Port is 0.
