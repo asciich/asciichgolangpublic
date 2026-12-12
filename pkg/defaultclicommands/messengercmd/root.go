@@ -1,9 +1,11 @@
 package messengercmd
 
 import (
-	"github.com/spf13/cobra"
-	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/messengercmd/signalmessengercmd"
 	"os"
+
+	"github.com/spf13/cobra"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/messengercmd/chatbotcmd"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/messengercmd/signalmessengercmd"
 )
 
 func NewMessengerCmd() *cobra.Command {
@@ -19,6 +21,7 @@ Usage:
 	}
 
 	cmd.AddCommand(
+		chatbotcmd.NewChatbotCmd(),
 		signalmessengercmd.NewSignalCmd(),
 	)
 
