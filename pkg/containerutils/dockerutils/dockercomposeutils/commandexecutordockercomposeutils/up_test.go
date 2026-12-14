@@ -105,7 +105,7 @@ func Test_UpByComposeYamlPath_NilOptions(t *testing.T) {
 			require.NoError(t, err)
 			defer commandexecutordockercomposeutils.DownByComposeYamlPath(ctx, impl.Executor, yamlPath, &dockercomposeoptions.DownOptions{})
 
-			for i := 0; i < 2; i++ {
+			for range 2 {
 				err = commandexecutordockercomposeutils.UpByComposeYamlPath(ctx, impl.Executor, yamlPath, nil)
 				require.NoError(t, err)
 
@@ -166,7 +166,7 @@ func Test_UpByComposeYamlPath(t *testing.T) {
 			require.False(t, isUp)
 
 			var idsFirstRun []string
-			for i := 0; i < 2; i++ {
+			for i := range 2 {
 				err = commandexecutordockercomposeutils.UpByComposeYamlPath(ctx, impl.Executor, yamlPath, &dockercomposeoptions.UpOptions{})
 				require.NoError(t, err)
 
@@ -207,7 +207,7 @@ func Test_UpByComposeYamlPath_ForceRecreate(t *testing.T) {
 			require.Len(t, idsBefore, 2)
 
 			// ForceRecreate is intentionally NOT idempotent: every call creates new containers.
-			for i := 0; i < 2; i++ {
+			for range 2 {
 				err = commandexecutordockercomposeutils.UpByComposeYamlPath(ctx, impl.Executor, yamlPath, &dockercomposeoptions.UpOptions{ForceRecreate: true})
 				require.NoError(t, err)
 
@@ -323,7 +323,7 @@ func Test_UpByComposeYamlPath_RemoveOrphans(t *testing.T) {
 			})
 
 			t.Run("up with RemoveOrphans removes orphan and is idempotent", func(t *testing.T) {
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := commandexecutordockercomposeutils.UpByComposeYamlPath(ctx, impl.Executor, reducedYamlPath, &dockercomposeoptions.UpOptions{RemoveOrphans: true})
 					require.NoError(t, err)
 
@@ -353,7 +353,7 @@ func Test_DownByComposeYamlPath(t *testing.T) {
 			err := commandexecutordockercomposeutils.UpByComposeYamlPath(ctx, impl.Executor, yamlPath, &dockercomposeoptions.UpOptions{})
 			require.NoError(t, err)
 
-			for i := 0; i < 2; i++ {
+			for range 2 {
 				err = commandexecutordockercomposeutils.DownByComposeYamlPath(ctx, impl.Executor, yamlPath, &dockercomposeoptions.DownOptions{})
 				require.NoError(t, err)
 

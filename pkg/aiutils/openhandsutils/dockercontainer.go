@@ -11,6 +11,8 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/containerinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockeroptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/httputils"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
@@ -19,6 +21,9 @@ import (
 // Path where the CA bundle is made available inside the container.
 // This is the default location on Debian/Ubuntu based images.
 const containerCaBundlePath = "/etc/ssl/certs/ca-certificates.crt"
+
+// Permissions for the persisted session API key file.
+var keyFilePerm = os.FileMode(0o600)
 
 // Well known locations of the system wide CA bundle on the host.
 var hostCaBundleCandidates = []string{
@@ -92,13 +97,7 @@ func getOrCreateSessionApiKey(ctx context.Context, containerName string) (string
 		return "", err
 	}
 
-	err = os.MkdirAll(filepath.Dir(keyFilePath), 0o700)
-	if err != nil {
-		return "", tracederrors.TracedErrorf("Unable to create directory for session API key file '%s': %w", keyFilePath, err)
-	}
-
-	err = os.WriteFile(keyFilePath, []byte(key+"\n"), 0o600)
-	if err != nil {
+	if err := nativefiles.WriteBytes(ctx, keyFilePath, []byte(key+"\n"), &filesoptions.WriteOptions{Perm: &keyFilePerm}); err != nil {
 		return "", tracederrors.TracedErrorf("Unable to write session API key file '%s': %w", keyFilePath, err)
 	}
 

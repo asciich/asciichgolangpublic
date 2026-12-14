@@ -36,7 +36,7 @@ func TestGitignoreFileAddFileToIgnore(t *testing.T) {
 				require.NoError(t, err)
 				defer gitignoreFile.Delete(ctx, &filesoptions.DeleteOptions{})
 
-				for i := 0; i < 3; i++ {
+				for range 3 {
 					err := gitignoreFile.AddFileToIgnore(ctx, "test", "comment")
 					require.NoError(t, err)
 
@@ -45,7 +45,7 @@ func TestGitignoreFileAddFileToIgnore(t *testing.T) {
 					require.EqualValues(t, 2, nEmptyLines)
 				}
 
-				for i := 0; i < 3; i++ {
+				for range 3 {
 					err := gitignoreFile.AddFileToIgnore(ctx, "test2", "comment2")
 					require.NoError(t, err)
 

@@ -38,7 +38,7 @@ func TestGitlabPersonalProjectsCreateAndDelete(t *testing.T) {
 				require.NoError(t, err)
 				require.True(t, isPersonalProject)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = privateProject.Delete(ctx)
 					require.NoError(t, err)
 
@@ -51,7 +51,7 @@ func TestGitlabPersonalProjectsCreateAndDelete(t *testing.T) {
 					require.True(t, isPersonalProject)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := privateProject.Create(ctx)
 					require.NoError(t, err)
 
@@ -64,7 +64,7 @@ func TestGitlabPersonalProjectsCreateAndDelete(t *testing.T) {
 					require.True(t, isPersonalProject)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := privateProject.Delete(ctx)
 					require.NoError(t, err)
 

@@ -47,7 +47,7 @@ func Test_ConfigMapByNameExists(t *testing.T) {
 				require.NoError(t, err)
 				require.True(t, exists)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = namespace.DeleteConfigMapByName(ctx, configmapName)
 					require.NoError(t, err)
 
@@ -146,7 +146,7 @@ func Test_ReadAndWriteConfigMap(t *testing.T) {
 					"label3": "value3",
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					configMap, err := kubernetes.CreateConfigMap(ctx, namespaceName, configmapName, &kubernetesparameteroptions.CreateConfigMapOptions{
 						ConfigMapData: content,
 						Labels:        labels2,
@@ -167,7 +167,7 @@ func Test_ReadAndWriteConfigMap(t *testing.T) {
 					"file2.txt": "hello_world2",
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					configMap, err := kubernetes.CreateConfigMap(ctx, namespaceName, configmapName, &kubernetesparameteroptions.CreateConfigMapOptions{
 						ConfigMapData: content2,
 						Labels:        labels2,
@@ -183,7 +183,7 @@ func Test_ReadAndWriteConfigMap(t *testing.T) {
 					require.EqualValues(t, labels2, currentLabels)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					configMap, err := kubernetes.CreateConfigMap(ctx, namespaceName, configmapName, &kubernetesparameteroptions.CreateConfigMapOptions{
 						ConfigMapData: content,
 						Labels:        labels,

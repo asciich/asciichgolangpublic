@@ -6,6 +6,8 @@ import (
 	"os"
 
 	"github.com/ulikunitz/xz"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -35,7 +37,7 @@ func Decompress(ctx context.Context, archivePath string, outputPath string) erro
 		return tracederrors.TracedErrorf("Failed to create xz reader for '%s': %w", archivePath, err)
 	}
 
-	outFile, err := os.Create(outputPath)
+	outFile, err := nativefiles.OpenAsWriteCloser(ctx, outputPath, &filesoptions.WriteOptions{})
 	if err != nil {
 		return tracederrors.TracedErrorf("Failed to create output file '%s': %w", outputPath, err)
 	}

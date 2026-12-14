@@ -4,12 +4,13 @@ import (
 	"context"
 	"io"
 	"net/http"
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/asciich/asciichgolangpublic/pkg/archiveutils/tarutils"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/httputils/testwebserver"
 )
 
@@ -98,11 +99,5 @@ func Test_TestWebServer_ArchiveEndpoints(t *testing.T) {
 }
 
 func writeFile(path string, content []byte) error {
-	f, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
-	_, err = f.Write(content)
-	return err
+	return nativefiles.WriteBytes(context.Background(), path, content, &filesoptions.WriteOptions{})
 }

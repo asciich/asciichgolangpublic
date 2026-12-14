@@ -4,10 +4,14 @@
 package chatbotutilsoptions
 
 import (
+	"context"
+	"net/url"
 	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/messengerutils/chatbotutils/chatbotinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils"
+	"github.com/asciich/asciichgolangpublic/pkg/urlsutils/urlsoptions"
 )
 
 const (
@@ -45,7 +49,19 @@ type NewChatBotOptions struct {
 	// ZulipToken is the token of the Zulip outgoing webhook bot. If set, Zulip
 	// requests must contain the same token, otherwise they are rejected.
 	// If empty the token is not checked. Plain text requests are not affected.
+	// Required if ZulipUrl is set.
 	ZulipToken string
+
+	// ZulipUrl is the URL of the Zulip server (e.g. https://chat.example.org).
+	// Together with ZulipApiKey it enables deferred responses: Slow handlers (see
+	// chatbotinterfaces.DeferredHandler) answer at once and the result is posted later
+	// using the Zulip API. A missing scheme defaults to https.
+	// Requires ZulipApiKey and ZulipToken.
+	ZulipUrl string
+
+	// ZulipApiKey is the API key of the Zulip outgoing webhook bot used to post the
+	// deferred responses. Requires ZulipUrl.
+	ZulipApiKey string
 
 	// MessageHandler is the list of message handlers. The first matching
 	// handler is executed. Required, at least one handler.
@@ -99,6 +115,36 @@ func (n *NewChatBotOptions) GetPort() (int, error) {
 	return n.Port, nil
 }
 
+// IsZulipApiConfigured returns true if ZulipUrl is set, which means deferred
+// responses are sent using the Zulip API.
+func (n *NewChatBotOptions) IsZulipApiConfigured() bool {
+	if n == nil {
+		return false
+	}
+
+	return strings.TrimSpace(n.ZulipUrl) != ""
+}
+
+// GetZulipUrl returns the parsed URL of the Zulip server. A missing scheme defaults to https.
+// It returns an error if ZulipUrl is not set or invalid.
+func (n *NewChatBotOptions) GetZulipUrl() (*url.URL, error) {
+	if n == nil {
+		return nil, tracederrors.TracedErrorNil("options")
+	}
+
+	raw := strings.TrimSpace(n.ZulipUrl)
+	if raw == "" {
+		return nil, tracederrors.TracedErrorEmptyString("ZulipUrl")
+	}
+
+	ret, err := urlsutils.ParseUrl(context.Background(), raw, &urlsoptions.ParseOptions{DefaultScheme: "https"})
+	if err != nil {
+		return nil, err
+	}
+
+	return ret, nil
+}
+
 // Validate checks the options and returns an error for invalid values or
 // invalid combinations.
 func (n *NewChatBotOptions) Validate() error {
@@ -126,6 +172,26 @@ func (n *NewChatBotOptions) Validate() error {
 	for i, handler := range n.MessageHandler {
 		if handler == nil {
 			return tracederrors.TracedErrorf("MessageHandler[%d] must not be nil.", i)
+		}
+	}
+
+	apiKeySet := strings.TrimSpace(n.ZulipApiKey) != ""
+	if n.IsZulipApiConfigured() || apiKeySet {
+		if !n.IsZulipApiConfigured() {
+			return tracederrors.TracedError("ZulipApiKey is set but ZulipUrl is missing.")
+		}
+
+		if !apiKeySet {
+			return tracederrors.TracedError("ZulipUrl is set but ZulipApiKey is missing.")
+		}
+
+		if n.ZulipToken == "" {
+			return tracederrors.TracedError("ZulipToken is required if ZulipUrl is set. Without the token everybody reaching the webhook could make the bot post messages using its API key.")
+		}
+
+		_, err = n.GetZulipUrl()
+		if err != nil {
+			return err
 		}
 	}
 

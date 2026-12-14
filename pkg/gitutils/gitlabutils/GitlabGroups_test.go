@@ -73,7 +73,7 @@ func TestGitlabGroupsCreateAndDeleteGroup(t *testing.T) {
 				groupUnderTest, err := gitlab.GetGroupByPath(ctx, tt.groupName)
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = gitlab.DeleteGroupByPath(ctx, tt.groupName)
 					require.NoError(t, err)
 
@@ -82,7 +82,7 @@ func TestGitlabGroupsCreateAndDeleteGroup(t *testing.T) {
 					require.False(t, exists)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					createdGroup, err := gitlab.CreateGroupByPath(ctx, tt.groupName)
 					require.NoError(t, err)
 
@@ -98,7 +98,7 @@ func TestGitlabGroupsCreateAndDeleteGroup(t *testing.T) {
 				require.NoError(t, err)
 				require.Greater(t, id, 0)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := gitlab.DeleteGroupByPath(ctx, tt.groupName)
 					require.NoError(t, err)
 

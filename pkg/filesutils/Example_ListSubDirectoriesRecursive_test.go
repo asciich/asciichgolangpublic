@@ -7,6 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/parameteroptions"
 )
 
@@ -20,8 +22,8 @@ func Test_ExampleListSubDirectories_recursive(t *testing.T) {
 	require.NoError(t, err)
 	defer os.RemoveAll(rootDir)
 
-	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, "alpha", "nested"), 0o755))
-	require.NoError(t, os.MkdirAll(filepath.Join(rootDir, "beta"), 0o755))
+	require.NoError(t, nativefiles.CreateDirectory(ctx, filepath.Join(rootDir, "alpha", "nested"), &filesoptions.CreateOptions{}))
+	require.NoError(t, nativefiles.CreateDirectory(ctx, filepath.Join(rootDir, "beta"), &filesoptions.CreateOptions{}))
 
 	// With the Recursive option all nested sub directories are returned as well.
 	// The given root directory itself is never part of the result:

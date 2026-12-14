@@ -208,7 +208,7 @@ func TestGitlabCommitGetIsMergeCommit(t *testing.T) {
 				)
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					_, err = mergeRequest.Merge(ctx)
 					require.NoError(t, err)
 

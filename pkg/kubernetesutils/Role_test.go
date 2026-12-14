@@ -32,7 +32,7 @@ func TestRole_CreateAndDeleteRole(t *testing.T) {
 				mustutils.Must0(namespace.DeleteRoleByName(ctx, roleName))
 				require.False(t, mustutils.Must(namespace.RoleByNameExists(ctx, roleName)))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					_, err := namespace.CreateRole(
 						ctx,
 						&kubernetesparameteroptions.CreateRoleOptions{
@@ -46,7 +46,7 @@ func TestRole_CreateAndDeleteRole(t *testing.T) {
 					require.True(t, mustutils.Must(namespace.RoleByNameExists(ctx, roleName)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := namespace.DeleteRoleByName(ctx, roleName)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(namespace.RoleByNameExists(ctx, roleName)))
@@ -76,7 +76,7 @@ func TestRole_CreateAndDeleteClusterRole(t *testing.T) {
 				mustutils.Must0(kubernetes.DeleteClusterRoleByName(ctx, roleName))
 				require.False(t, mustutils.Must(kubernetes.ClusterRoleByNameExists(ctx, roleName)))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					_, err := kubernetes.CreateClusterRole(
 						ctx,
 						&kubernetesparameteroptions.CreateClusterRoleOptions{
@@ -90,7 +90,7 @@ func TestRole_CreateAndDeleteClusterRole(t *testing.T) {
 					require.True(t, mustutils.Must(kubernetes.ClusterRoleByNameExists(ctx, roleName)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := kubernetes.DeleteClusterRoleByName(ctx, roleName)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(kubernetes.ClusterRoleByNameExists(ctx, roleName)))
@@ -142,7 +142,7 @@ func TestRole_CreateAndDeleteRoleBinding(t *testing.T) {
 				mustutils.Must0(namespace.DeleteRoleBindingByName(ctx, bindingName))
 				require.False(t, mustutils.Must(namespace.RoleBindingByNameExists(ctx, bindingName)))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					_, err := namespace.CreateRoleBinding(
 						ctx,
 						&kubernetesparameteroptions.CreateRoleBindingOptions{
@@ -156,7 +156,7 @@ func TestRole_CreateAndDeleteRoleBinding(t *testing.T) {
 					require.True(t, mustutils.Must(namespace.RoleBindingByNameExists(ctx, bindingName)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := namespace.DeleteRoleBindingByName(ctx, bindingName)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(namespace.RoleBindingByNameExists(ctx, bindingName)))
@@ -205,7 +205,7 @@ func TestRole_CreateAndDeleteClusterRoleBinding(t *testing.T) {
 				mustutils.Must0(kubernetes.DeleteClusterRoleBindingByName(ctx, bindingName))
 				require.False(t, mustutils.Must(kubernetes.ClusterRoleBindingByNameExists(ctx, bindingName)))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					_, err := kubernetes.CreateClusterRoleBinding(
 						ctx,
 						&kubernetesparameteroptions.CreateClusterRoleBindingOptions{
@@ -220,7 +220,7 @@ func TestRole_CreateAndDeleteClusterRoleBinding(t *testing.T) {
 					require.True(t, mustutils.Must(kubernetes.ClusterRoleBindingByNameExists(ctx, bindingName)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := kubernetes.DeleteClusterRoleBindingByName(ctx, bindingName)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(kubernetes.ClusterRoleBindingByNameExists(ctx, bindingName)))

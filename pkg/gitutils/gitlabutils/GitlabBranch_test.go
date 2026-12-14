@@ -55,14 +55,14 @@ func TestGitlabProjectBranchCreateAndDelete(t *testing.T) {
 				require.NoError(t, err)
 				require.False(t, exists)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					branch.CreateFromDefaultBranch(ctx)
 					exists, err := branch.Exists(ctx)
 					require.NoError(t, err)
 					require.True(t, exists)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := branch.Delete(
 						ctx,
 						&gitlaboptions.GitlabDeleteBranchOptions{

@@ -110,7 +110,7 @@ func TestSpreadSheetSortByColumnByName(t *testing.T) {
 				require.NoError(t, err)
 				require.EqualValues(t, "world", cell)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					spreadSheet.SortByColumnByName("title1")
 
 					cell, err = spreadSheet.GetCellValueAsString(0, 0)
@@ -130,7 +130,7 @@ func TestSpreadSheetSortByColumnByName(t *testing.T) {
 					require.EqualValues(t, "hello", cell)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					spreadSheet.SortByColumnByName("title2")
 
 					cell, err = spreadSheet.GetCellValueAsString(0, 0)

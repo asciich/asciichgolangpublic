@@ -146,6 +146,27 @@ curl -H 'Content-Type: application/json' \
 # {"content":"pong"}
 ```
 
+#### Slow answers (e.g. LLM)
+
+Zulip only waits a few seconds for the answer of an outgoing webhook. Slow handlers like the ollama prompt handler therefore answer `thinking...` at once and the bot posts the result later as a new message using the Zulip API.
+
+Required:
+
+- A Zulip bot of the type **Outgoing webhook**, the same type as for the normal webhook. Find the API key in *Personal settings → Bots → Active bots*.
+- `ZulipUrl` and `ZulipApiKey` in the options. `ZulipToken` is required as well, since the bot posts using its API key.
+
+```bash
+export CHATBOT_ZULIP_URL=https://chat.example.org
+export CHATBOT_ZULIP_TOKEN=<token of the bot>
+export CHATBOT_ZULIP_API_KEY=<API key of the bot>
+asciichgolangpublic messenger chatbot run-ollama-prompt --model TinyLlama
+```
+
+- The answer is posted to the same stream and topic or the same direct message recipients.
+- Answers longer than 9000 characters are split into several messages.
+- If the LLM request fails the chat gets `Sorry, processing your message failed.`. The details are logged.
+- Plain text requests (like `curl`) always wait for the full response.
+
 ### Logging
 
 If verbose is enabled the processing of every message is logged:
@@ -155,23 +176,34 @@ If verbose is enabled the processing of every message is logged:
 
 ## CLI
 
-Two ready to use chatbots are available as CLI commands:
+Three ready to use chatbots are available as CLI commands:
 
 | Command | Handlers |
 |---|---|
 | `run-example` | `ping`, `time` and `help` |
 | `run-ping` | `ping` and `help` |
+| `run-ollama-prompt` | `ping`, `time`, `help` and every other message is sent as prompt to ollama |
 
 ```bash
 asciichgolangpublic messenger chatbot run-example --port 8080 --metrics
 asciichgolangpublic messenger chatbot run-ping --port 8080
+asciichgolangpublic messenger chatbot run-ollama-prompt --model TinyLlama --host ollama.example.com:12345
 ```
 
-Both commands have the same flags:
+All commands have the same flags:
 
 - `--port`: Port of the webhook webserver. Default is `8080`.
 - `--metrics`: Additionally expose the `/metrics` endpoint.
 - `--zulip-token`: Token of the Zulip bot. Only Zulip requests with this token are accepted. If not set the environment variable `CHATBOT_ZULIP_TOKEN` is used. Prefer the environment variable, since arguments are visible in the process list.
+- `--zulip-url`: URL of the Zulip server. If not set the environment variable `CHATBOT_ZULIP_URL` is used.
+- `--zulip-api-key`: API key of the Zulip bot to post slow answers later. If not set the environment variable `CHATBOT_ZULIP_API_KEY` is used. Prefer the environment variable.
+
+`run-ollama-prompt` additionally has:
+
+- `--host`: Host of the ollama server, e.g. `localhost:11434`. Missing scheme defaults to `http`, missing hostname to `localhost` and missing port to the default ollama port. Can also be read from the `OPENAI_BASE_URL` environment variable.
+- `--model`: Name of the LLM model to use.
+
+If the environment variable `OPENAI_API_KEY` is set it is sent as `Authorization: Bearer` header.
 
 The chatbot stops gracefully on `SIGINT` (`Ctrl+C`) and `SIGTERM`.
 

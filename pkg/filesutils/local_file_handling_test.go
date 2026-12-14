@@ -120,7 +120,7 @@ func TestFileReadAndWriteAsBytes(t *testing.T) {
 				require.NoError(t, err)
 				require.EqualValues(t, []byte{}, content)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = file.WriteBytes(ctx, tt.content, &filesoptions.WriteOptions{})
 					require.NoError(t, err)
 
@@ -156,7 +156,7 @@ func TestFileReadAndWriteAsInt64(t *testing.T) {
 
 				var file filesinterfaces.File = getTestFileToTest(tt.implementationName)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := file.WriteInt64(ctx, tt.content)
 					require.NoError(t, err)
 
@@ -200,7 +200,7 @@ func TestFileReadAndWriteAsString(t *testing.T) {
 				require.NoError(t, err)
 				require.EqualValues(t, "", content)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := file.WriteString(ctx, tt.content, &filesoptions.WriteOptions{})
 					require.NoError(t, err)
 

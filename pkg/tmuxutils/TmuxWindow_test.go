@@ -41,7 +41,7 @@ func TestTemuxWindow_CreateAndDeleteWindow(t *testing.T) {
 				window, err := session.GetWindowByName("windowName")
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = window.Delete(ctx)
 					require.NoError(t, err)
 
@@ -50,7 +50,7 @@ func TestTemuxWindow_CreateAndDeleteWindow(t *testing.T) {
 					require.False(t, windowExists)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = window.Create(ctx)
 					require.NoError(t, err)
 
@@ -59,7 +59,7 @@ func TestTemuxWindow_CreateAndDeleteWindow(t *testing.T) {
 					require.True(t, windowExists)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = window.Delete(ctx)
 					require.NoError(t, err)
 

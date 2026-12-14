@@ -10,17 +10,17 @@ func TestChangeSummryIsChanged(t *testing.T) {
 	changeSummary := NewChangeSummary()
 	require.False(t, changeSummary.IsChanged())
 
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		changeSummary.SetChanged(false)
 		require.False(t, changeSummary.IsChanged())
 	}
 
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		changeSummary.SetChanged(true)
 		require.True(t, changeSummary.IsChanged())
 	}
 
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		changeSummary.SetChanged(false)
 		require.False(t, changeSummary.IsChanged())
 	}
@@ -39,13 +39,13 @@ func TestChangeSummryNumberOfChnages(t *testing.T) {
 		require.EqualValues(t, i+1, changeSummary.GetNumberOfChanges())
 	}
 
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		changeSummary.SetChanged(true)
 		require.True(t, changeSummary.IsChanged())
 		require.EqualValues(t, nLoops, changeSummary.GetNumberOfChanges())
 	}
 
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		changeSummary.SetChanged(false)
 		require.False(t, changeSummary.IsChanged())
 		require.EqualValues(t, 0, changeSummary.GetNumberOfChanges())

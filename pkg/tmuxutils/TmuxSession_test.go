@@ -37,7 +37,7 @@ func TestTemuxSession_CreateAndDeleteSession(t *testing.T) {
 				require.NoError(t, err)
 				defer session.Delete(ctx)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := session.Delete(ctx)
 					require.NoError(t, err)
 
@@ -46,7 +46,7 @@ func TestTemuxSession_CreateAndDeleteSession(t *testing.T) {
 					require.False(t, exists)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := session.Create(ctx)
 					require.NoError(t, err)
 
@@ -57,7 +57,7 @@ func TestTemuxSession_CreateAndDeleteSession(t *testing.T) {
 
 				time.Sleep(1 * time.Second)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := session.Delete(ctx)
 					require.NoError(t, err)
 

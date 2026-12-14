@@ -579,7 +579,7 @@ func TestDirectory_CreateFilesInDirectory_Idempotent(t *testing.T) {
 			filesToCreate := []string{"a.txt", "b.txt"}
 
 			// Creating the same files twice must not fail (idempotent).
-			for i := 0; i < 2; i++ {
+			for range 2 {
 				createdFiles, err := dir.CreateFilesInDirectory(ctx, filesToCreate, &filesoptions.CreateOptions{})
 				require.NoError(t, err)
 				require.Len(t, createdFiles, 2)

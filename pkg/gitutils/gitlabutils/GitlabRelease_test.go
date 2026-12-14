@@ -44,7 +44,7 @@ func TestGitlabReleaseCreateAndDelete(t *testing.T) {
 				release, err := project.GetReleaseByName(releaseName)
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = release.Delete(
 						ctx,
 						&gitlaboptions.GitlabDeleteReleaseOptions{
@@ -60,7 +60,7 @@ func TestGitlabReleaseCreateAndDelete(t *testing.T) {
 
 				var tag *gitlabutils.GitlabTag
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					release, err = project.CreateReleaseFromLatestCommitInDefaultBranch(
 						ctx,
 						&gitlaboptions.GitlabCreateReleaseOptions{
@@ -82,7 +82,7 @@ func TestGitlabReleaseCreateAndDelete(t *testing.T) {
 					require.True(t, exists)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = release.Delete(ctx, &gitlaboptions.GitlabDeleteReleaseOptions{DeleteCorrespondingTag: true})
 					require.NoError(t, err)
 

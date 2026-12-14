@@ -160,7 +160,7 @@ func TestFile_Truncate(t *testing.T) {
 			fileToTest := getTestFileToTest(impl)
 			defer fileToTest.Delete(ctx, &filesoptions.DeleteOptions{})
 
-			for i := 0; i < 10; i++ {
+			for i := range 10 {
 				err := fileToTest.Truncate(ctx, int64(i))
 				require.NoError(t, err)
 
@@ -187,7 +187,7 @@ func TestFile_GetSizeBytes(t *testing.T) {
 			fileToTest := getTestFileToTest(impl)
 			defer fileToTest.Delete(ctx, &filesoptions.DeleteOptions{})
 
-			for i := 0; i < 10; i++ {
+			for i := range 10 {
 				err := fileToTest.WriteString(ctx, strings.Repeat("a", i), &filesoptions.WriteOptions{})
 				require.NoError(t, err)
 

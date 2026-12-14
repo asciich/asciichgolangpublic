@@ -15,6 +15,8 @@ import (
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/stringsutils"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -58,7 +60,7 @@ func (d *Docker) BackupVolume(ctx context.Context, volumeName string, archivePat
 		return tracederrors.TracedErrorf("Docker volume '%s' does not exist. Unable to back it up.", volumeName)
 	}
 
-	err = os.MkdirAll(archiveDir, 0o755)
+	err = nativefiles.CreateDirectory(ctx, archiveDir, &filesoptions.CreateOptions{})
 	if err != nil {
 		return tracederrors.TracedErrorf("Unable to create directory '%s': %w", archiveDir, err)
 	}

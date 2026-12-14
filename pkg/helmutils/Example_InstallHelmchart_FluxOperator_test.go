@@ -45,7 +45,7 @@ func Test_InstallHelmchart_FluxOperator(t *testing.T) {
 	// Behind the scenes it runs a helm upgrade if needed.
 	//
 	// We run the install twice to show that it's idempotent.
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		// Deploy flux operator using helm
 		// Equivalent helm command:
 		// helm install flux-operator oci://ghcr.io/controlplaneio-fluxcd/charts/flux-operator --namespace flux-system --create-namespace

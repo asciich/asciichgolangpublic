@@ -48,7 +48,7 @@ func TestBigIntes_ToDecimalString_nonInitialized(t *testing.T) {
 }
 
 func TestBigIntes_IncrementDecimalString(t *testing.T) {
-	for i := 0; i < 10; i++ {
+	for i := range 10 {
 		incremented, err := bigintutils.IncrementDecimalString(strconv.Itoa(i))
 		require.NoError(t, err)
 		require.EqualValues(t, strconv.Itoa(i+1), incremented)

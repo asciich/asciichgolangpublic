@@ -15,15 +15,36 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/mustutils"
 )
 
-// zulipTokenEnvVar is the environment variable used if --zulip-token is not set.
-// Prefer it over the flag since arguments are visible in the process list.
-const zulipTokenEnvVar = "CHATBOT_ZULIP_TOKEN"
+const (
+	// zulipTokenEnvVar is the environment variable used if --zulip-token is not set.
+	// Prefer it over the flag since arguments are visible in the process list.
+	zulipTokenEnvVar = "CHATBOT_ZULIP_TOKEN"
+
+	// zulipUrlEnvVar is the environment variable used if --zulip-url is not set.
+	zulipUrlEnvVar = "CHATBOT_ZULIP_URL"
+
+	// zulipApiKeyEnvVar is the environment variable used if --zulip-api-key is not set.
+	// Prefer it over the flag since arguments are visible in the process list.
+	zulipApiKeyEnvVar = "CHATBOT_ZULIP_API_KEY"
+)
 
 // addChatbotFlags adds the flags shared by all commands starting a chatbot.
 func addChatbotFlags(cmd *cobra.Command) {
 	cmd.Flags().Int("port", chatbotutilsoptions.DefaultPort, fmt.Sprintf("Port of the webhook webserver. Default is '%d'.", chatbotutilsoptions.DefaultPort))
 	cmd.Flags().Bool("metrics", false, "Additionally expose the '/metrics' endpoint on the same port.")
 	cmd.Flags().String("zulip-token", "", "Token of the Zulip outgoing webhook bot. Zulip requests with another token are rejected. Default is the environment variable '"+zulipTokenEnvVar+"'. If both are empty the token is not checked.")
+	cmd.Flags().String("zulip-url", "", "URL of the Zulip server, e.g. 'https://chat.example.org'. Missing scheme defaults to 'https'. Together with the API key slow answers (e.g. of an LLM) are posted later by the bot. Default is the environment variable '"+zulipUrlEnvVar+"'. Requires the Zulip token.")
+	cmd.Flags().String("zulip-api-key", "", "API key of the Zulip outgoing webhook bot to post slow answers later. Default is the environment variable '"+zulipApiKeyEnvVar+"'. Requires the Zulip URL.")
+}
+
+// getFlagOrEnv returns the value of the flag or the value of the environment variable if the flag is empty.
+func getFlagOrEnv(cmd *cobra.Command, flagName string, envVar string) string {
+	ret := mustutils.Must(cmd.Flags().GetString(flagName))
+	if ret == "" {
+		ret = os.Getenv(envVar)
+	}
+
+	return ret
 }
 
 // runChatbot starts a chatbot with the given handlers until SIGINT or SIGTERM is received.
@@ -35,18 +56,15 @@ func runChatbot(cmd *cobra.Command, name string, description string, handlers []
 	port := mustutils.Must(cmd.Flags().GetInt("port"))
 	metrics := mustutils.Must(cmd.Flags().GetBool("metrics"))
 
-	zulipToken := mustutils.Must(cmd.Flags().GetString("zulip-token"))
-	if zulipToken == "" {
-		zulipToken = os.Getenv(zulipTokenEnvVar)
-	}
-
 	bot := mustutils.Must(chatbotutils.NewChatbot(&chatbotutilsoptions.NewChatBotOptions{
 		Name:           name,
 		Description:    description,
 		Webhook:        true,
 		Port:           port,
 		Metrics:        metrics,
-		ZulipToken:     zulipToken,
+		ZulipToken:     getFlagOrEnv(cmd, "zulip-token", zulipTokenEnvVar),
+		ZulipUrl:       getFlagOrEnv(cmd, "zulip-url", zulipUrlEnvVar),
+		ZulipApiKey:    getFlagOrEnv(cmd, "zulip-api-key", zulipApiKeyEnvVar),
 		MessageHandler: handlers,
 	}))
 

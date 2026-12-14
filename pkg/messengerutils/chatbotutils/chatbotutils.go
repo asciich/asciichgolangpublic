@@ -10,7 +10,10 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -39,6 +42,10 @@ const (
 	// ReadyzPath is the path of the readiness endpoint.
 	ReadyzPath = "/readyz"
 
+	// DeferredFailedResponse is posted if the final response of a deferred handler failed.
+	// The details of the error are only logged.
+	DeferredFailedResponse = "Sorry, processing your message failed."
+
 	// maxMessageBytes is the maximum size of a message received by the webhook.
 	maxMessageBytes = 1 << 20 // 1 MiB
 
@@ -46,15 +53,24 @@ const (
 	// The webhook accepts messages up to 1 MiB which must not end up in a single log line.
 	maxLoggedPayloadBytes = 1024
 
-	// shutdownTimeout is the time running requests get to finish on shutdown.
+	// shutdownTimeout is the time running requests and running deferred responses get to finish on shutdown.
 	shutdownTimeout = 5 * time.Second
+
+	// deferredTimeout is the maximum time the final response of a deferred handler may take.
+	deferredTimeout = 5 * time.Minute
 )
 
 type chatbot struct {
-	port       int
-	metrics    bool
-	zulipToken string
-	handlers   []chatbotinterfaces.MessageHandler
+	port        int
+	metrics     bool
+	zulipToken  string
+	zulipClient *zulipClient // nil if deferred responses are not available.
+	handlers    []chatbotinterfaces.MessageHandler
+
+	// backgroundCtx is the context of the deferred responses. It is set by Run.
+	backgroundCtx context.Context
+	// background tracks the running deferred responses.
+	background sync.WaitGroup
 
 	// ready is true while the webserver is serving and not shutting down.
 	ready atomic.Bool
@@ -62,6 +78,15 @@ type chatbot struct {
 	registry        *prometheus.Registry
 	requestsTotal   *prometheus.CounterVec
 	requestDuration prometheus.Summary
+}
+
+// processResult is the result of processing a message.
+type processResult struct {
+	// Response is the response to send at once.
+	Response string
+
+	// Final is only set for deferred responses. It returns the final response.
+	Final func(ctx context.Context) (string, error)
 }
 
 // NewChatbot creates a new chatbot.
@@ -96,6 +121,15 @@ func NewChatbot(options *chatbotutilsoptions.NewChatBotOptions) (chatbotinterfac
 		metrics:    options.Metrics,
 		zulipToken: options.ZulipToken,
 		handlers:   handlers,
+	}
+
+	if options.IsZulipApiConfigured() {
+		zulipUrl, err := options.GetZulipUrl()
+		if err != nil {
+			return nil, err
+		}
+
+		ret.zulipClient = newZulipClient(zulipUrl, strings.TrimSpace(options.ZulipApiKey))
 	}
 
 	if ret.metrics {
@@ -141,8 +175,8 @@ func (c *chatbot) Run(ctx context.Context) error {
 
 	logging.LogInfoByCtxf(
 		ctx,
-		"Run chatbot started. Webhook is available at '%s%s', health at '%s' and '%s'. Metrics enabled: '%v'. Zulip token check enabled: '%v'.",
-		addr, WebhookPath, HealthzPath, ReadyzPath, c.metrics, c.zulipToken != "",
+		"Run chatbot started. Webhook is available at '%s%s', health at '%s' and '%s'. Metrics enabled: '%v'. Zulip token check enabled: '%v'. Zulip deferred responses enabled: '%v'.",
+		addr, WebhookPath, HealthzPath, ReadyzPath, c.metrics, c.zulipToken != "", c.zulipClient != nil,
 	)
 
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
@@ -153,6 +187,12 @@ func (c *chatbot) Run(ctx context.Context) error {
 	// The requests keep the values (e.g. logging settings) of ctx but are not
 	// cancelled immediately. This way the graceful shutdown can finish them.
 	requestCtx := context.WithoutCancel(ctx)
+
+	// The deferred responses outlive their request. They are cancelled if they
+	// do not finish in time on shutdown.
+	backgroundCtx, cancelBackground := context.WithCancel(requestCtx)
+	defer cancelBackground()
+	c.backgroundCtx = backgroundCtx
 
 	server := &http.Server{
 		Handler:           c.newMux(),
@@ -180,6 +220,9 @@ func (c *chatbot) Run(ctx context.Context) error {
 		if err != nil {
 			return tracederrors.TracedErrorf("Shutdown of the chatbot webserver failed: %w", err)
 		}
+
+		// All requests are finished, so no new deferred response can start.
+		c.waitForBackground(ctx, cancelBackground)
 	case err = <-serveErr:
 		if !errors.Is(err, http.ErrServerClosed) {
 			return tracederrors.TracedErrorf("Chatbot webserver failed: %w", err)
@@ -189,6 +232,23 @@ func (c *chatbot) Run(ctx context.Context) error {
 	logging.LogInfoByCtxf(ctx, "Run chatbot finished. Chatbot stopped.")
 
 	return nil
+}
+
+// waitForBackground waits until the running deferred responses are finished.
+// After shutdownTimeout they are cancelled.
+func (c *chatbot) waitForBackground(ctx context.Context, cancelBackground context.CancelFunc) {
+	finished := make(chan struct{})
+	go func() {
+		c.background.Wait()
+		close(finished)
+	}()
+
+	select {
+	case <-finished:
+	case <-time.After(shutdownTimeout):
+		logging.LogInfoByCtxf(ctx, "Deferred responses are still running after '%s'. They are cancelled.", shutdownTimeout)
+		cancelBackground()
+	}
 }
 
 func (c *chatbot) newMux() *http.ServeMux {
@@ -253,9 +313,13 @@ func writeZulipResponse(ctx context.Context, w http.ResponseWriter, content stri
 // processMessage processes a single message. The first matching handler is
 // executed. If no handler matches, chatbotinterfaces.ErrNoMatchingHandler is returned.
 //
+// If allowDeferred is true and the matching handler implements chatbotinterfaces.DeferredHandler,
+// only the immediate response is part of the result and the final response is delivered by
+// the Final function of the result.
+//
 // The processing is logged: started, the result of every handler checked and finished.
 // The message content is not logged here, only its size.
-func (c *chatbot) processMessage(ctx context.Context, message string) (string, error) {
+func (c *chatbot) processMessage(ctx context.Context, message string, allowDeferred bool) (*processResult, error) {
 	logging.LogInfoByCtxf(
 		ctx,
 		"Process message started. The message has '%d' bytes. '%d' message handlers are available.",
@@ -268,7 +332,7 @@ func (c *chatbot) processMessage(ctx context.Context, message string) (string, e
 
 		matches, err := handler.Matches(ctx, message)
 		if err != nil {
-			return "", tracederrors.TracedErrorf("Matching message handler '%s' failed: %w", handlerName, err)
+			return nil, tracederrors.TracedErrorf("Matching message handler '%s' failed: %w", handlerName, err)
 		}
 
 		if !matches {
@@ -276,22 +340,81 @@ func (c *chatbot) processMessage(ctx context.Context, message string) (string, e
 			continue
 		}
 
-		logging.LogInfoByCtxf(ctx, "Message handler '%s' (%d of %d) matches. Handle started.", handlerName, i+1, len(c.handlers))
+		deferredHandler, isDeferred := handler.(chatbotinterfaces.DeferredHandler)
+		if allowDeferred && isDeferred {
+			logging.LogInfoByCtxf(ctx, "Message handler '%s' (%d of %d) matches. Handle deferred started.", handlerName, i+1, len(c.handlers))
 
-		ret, err := handler.Handle(ctx, message)
-		if err != nil {
-			return "", err
+			deferred, err := deferredHandler.HandleDeferred(ctx, message)
+			if err != nil {
+				return nil, err
+			}
+
+			if deferred == nil || deferred.Final == nil {
+				return nil, tracederrors.TracedErrorf("Message handler '%s' returned an incomplete deferred response.", handlerName)
+			}
+
+			logging.LogInfoByCtxf(ctx, "Message handler '%s' finished. The immediate response has '%d' bytes. The final response is delivered later.", handlerName, len(deferred.Immediate))
+			logging.LogInfoByCtxf(ctx, "Process message finished.")
+
+			return &processResult{Response: deferred.Immediate, Final: deferred.Final}, nil
 		}
 
-		logging.LogInfoByCtxf(ctx, "Message handler '%s' finished. The response has '%d' bytes.", handlerName, len(ret))
+		logging.LogInfoByCtxf(ctx, "Message handler '%s' (%d of %d) matches. Handle started.", handlerName, i+1, len(c.handlers))
+
+		response, err := handler.Handle(ctx, message)
+		if err != nil {
+			return nil, err
+		}
+
+		logging.LogInfoByCtxf(ctx, "Message handler '%s' finished. The response has '%d' bytes.", handlerName, len(response))
 		logging.LogInfoByCtxf(ctx, "Process message finished.")
 
-		return ret, nil
+		return &processResult{Response: response}, nil
 	}
 
 	logging.LogInfoByCtxf(ctx, "Process message finished. No message handler matches.")
 
-	return "", tracederrors.TracedErrorf("%w", chatbotinterfaces.ErrNoMatchingHandler)
+	return nil, tracederrors.TracedErrorf("%w", chatbotinterfaces.ErrNoMatchingHandler)
+}
+
+// startDeferred waits for the final response in the background and posts it using the Zulip API.
+//
+// If the final response fails, DeferredFailedResponse is posted and the details are logged.
+// An empty final response is not posted.
+func (c *chatbot) startDeferred(botEmail string, replyForm url.Values, final func(ctx context.Context) (string, error)) {
+	c.background.Add(1)
+
+	go func() {
+		defer c.background.Done()
+
+		ctx, cancel := context.WithTimeout(c.backgroundCtx, deferredTimeout)
+		defer cancel()
+
+		logging.LogInfoByCtxf(ctx, "Deferred response started. The final response is posted using the Zulip API.")
+
+		content, err := final(ctx)
+		if err != nil {
+			logging.LogInfoByCtxf(ctx, "Deferred response failed: %v", err)
+			content = DeferredFailedResponse
+		}
+
+		if strings.TrimSpace(content) == "" {
+			logging.LogInfoByCtxf(ctx, "Deferred response finished. The final response is empty and not posted.")
+			return
+		}
+
+		// The final response may have used up its context. Posting gets its own timeout.
+		sendCtx, cancelSend := context.WithTimeout(context.WithoutCancel(ctx), zulipRequestTimeout)
+		defer cancelSend()
+
+		err = c.zulipClient.sendMessages(sendCtx, botEmail, replyForm, content)
+		if err != nil {
+			logging.LogInfoByCtxf(ctx, "Posting the deferred response using the Zulip API failed: %v", err)
+			return
+		}
+
+		logging.LogInfoByCtxf(ctx, "Deferred response finished. The final response has '%d' bytes.", len(content))
+	}()
 }
 
 // logUnmatchedRequest logs the request for debugging purposes if no handler took it.
@@ -356,9 +479,11 @@ func (c *chatbot) handleProcessMessage(w http.ResponseWriter, r *http.Request) {
 	// The message passed to the handlers. For plain text requests this is the body.
 	message := string(body)
 	source := "plain text"
-	zulip := isZulipRequest(r)
 
-	if zulip {
+	// Only set for Zulip requests.
+	var zulipRequest *zulipPayload
+
+	if isZulipRequest(r) {
 		payload, err := parseZulipPayload(body)
 		if err != nil {
 			// The raw payload is not logged since it contains the Zulip token.
@@ -375,11 +500,26 @@ func (c *chatbot) handleProcessMessage(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		zulipRequest = payload
 		message = payload.Data
 		source = fmt.Sprintf("zulip (sender: %q, trigger: %q)", payload.Message.SenderEmail, payload.Trigger)
 	}
 
-	response, err := c.processMessage(ctx, message)
+	// Slow handlers answer at once and post the result later using the Zulip API.
+	// Without the API (or if the reply target is unknown) the caller waits for the response.
+	canDefer := false
+
+	var replyForm url.Values
+	if zulipRequest != nil && c.zulipClient != nil {
+		replyForm, err = zulipRequest.newReplyForm()
+		if err != nil {
+			logging.LogInfoByCtxf(ctx, "The reply can not be posted later. The response is returned directly: %v", err)
+		} else {
+			canDefer = true
+		}
+	}
+
+	result, err := c.processMessage(ctx, message, canDefer)
 	if err != nil {
 		if errors.Is(err, chatbotinterfaces.ErrNoMatchingHandler) {
 			logUnmatchedRequest(ctx, r, source, message)
@@ -395,12 +535,16 @@ func (c *chatbot) handleProcessMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if zulip {
-		writeZulipResponse(ctx, w, response)
+	if zulipRequest != nil {
+		if result.Final != nil {
+			c.startDeferred(zulipRequest.BotEmail, replyForm, result.Final)
+		}
+
+		writeZulipResponse(ctx, w, result.Response)
 		return
 	}
 
-	writePlainText(ctx, w, status, response)
+	writePlainText(ctx, w, status, result.Response)
 }
 
 func (c *chatbot) observeRequest(status int, duration time.Duration) {

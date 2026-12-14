@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"mime"
 	"net/http"
+	"net/url"
 
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -17,6 +18,13 @@ type zulipMessage struct {
 	SenderEmail    string `json:"sender_email"`
 	SenderFullName string `json:"sender_full_name"`
 	Type           string `json:"type"`
+
+	// Subject is the topic of a stream message.
+	Subject string `json:"subject"`
+
+	// DisplayRecipient is the name of the stream (a JSON string) for stream messages
+	// and the list of recipients (a JSON list of objects with an id) for direct messages.
+	DisplayRecipient json.RawMessage `json:"display_recipient"`
 }
 
 // zulipPayload contains the parts of the Zulip outgoing webhook payload needed by the chatbot.
@@ -59,6 +67,60 @@ func parseZulipPayload(body []byte) (*zulipPayload, error) {
 // hasToken compares the token of the payload with the expected token in constant time.
 func (z *zulipPayload) hasToken(expected string) bool {
 	return subtle.ConstantTimeCompare([]byte(z.Token), []byte(expected)) == 1
+}
+
+// newReplyForm returns the form fields of the Zulip API (without the content) to
+// post a reply to the message: Same stream and topic or the same direct message recipients.
+func (z *zulipPayload) newReplyForm() (url.Values, error) {
+	ret := url.Values{}
+
+	switch z.Message.Type {
+	case "stream":
+		var stream string
+		err := json.Unmarshal(z.Message.DisplayRecipient, &stream)
+		if err != nil {
+			return nil, tracederrors.TracedErrorf("Unable to get the stream of the Zulip message: %w", err)
+		}
+
+		if stream == "" {
+			return nil, tracederrors.TracedError("Unable to get the stream of the Zulip message: The stream is empty.")
+		}
+
+		ret.Set("type", "stream")
+		ret.Set("to", stream)
+		ret.Set("topic", z.Message.Subject)
+	case "private", "direct":
+		var recipients []struct {
+			Id int `json:"id"`
+		}
+
+		err := json.Unmarshal(z.Message.DisplayRecipient, &recipients)
+		if err != nil {
+			return nil, tracederrors.TracedErrorf("Unable to get the recipients of the Zulip message: %w", err)
+		}
+
+		if len(recipients) == 0 {
+			return nil, tracederrors.TracedError("Unable to get the recipients of the Zulip message: There are no recipients.")
+		}
+
+		ids := make([]int, 0, len(recipients))
+		for _, recipient := range recipients {
+			ids = append(ids, recipient.Id)
+		}
+
+		to, err := json.Marshal(ids)
+		if err != nil {
+			return nil, tracederrors.TracedErrorf("Marshal the recipients of the Zulip message failed: %w", err)
+		}
+
+		// "private" is accepted by all Zulip versions. Newer ones call it "direct".
+		ret.Set("type", "private")
+		ret.Set("to", string(to))
+	default:
+		return nil, tracederrors.TracedErrorf("Unsupported type '%s' of the Zulip message.", z.Message.Type)
+	}
+
+	return ret, nil
 }
 
 // newZulipResponseBody returns the JSON body Zulip posts as reply of the bot.

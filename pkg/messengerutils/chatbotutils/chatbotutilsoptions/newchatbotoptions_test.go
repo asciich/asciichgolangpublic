@@ -141,3 +141,69 @@ func TestNewChatBotOptions_NameAndDescription(t *testing.T) {
 		require.EqualValues(t, chatbotutilsoptions.DefaultDescription, options.GetDescription())
 	})
 }
+
+func TestNewChatBotOptions_ZulipApi(t *testing.T) {
+	newOptions := func() *chatbotutilsoptions.NewChatBotOptions {
+		options := validOptions()
+		options.ZulipUrl = "https://chat.example.org"
+		options.ZulipApiKey = "api-key"
+		options.ZulipToken = "token"
+
+		return options
+	}
+
+	t.Run("not configured by default", func(t *testing.T) {
+		require.False(t, validOptions().IsZulipApiConfigured())
+		require.NoError(t, validOptions().Validate())
+
+		_, err := validOptions().GetZulipUrl()
+		require.Error(t, err)
+	})
+
+	t.Run("url, api key and token", func(t *testing.T) {
+		options := newOptions()
+		require.True(t, options.IsZulipApiConfigured())
+		require.NoError(t, options.Validate())
+
+		parsed, err := options.GetZulipUrl()
+		require.NoError(t, err)
+		require.EqualValues(t, "https://chat.example.org", parsed.String())
+	})
+
+	t.Run("missing scheme defaults to https", func(t *testing.T) {
+		options := newOptions()
+		options.ZulipUrl = "chat.example.org"
+
+		parsed, err := options.GetZulipUrl()
+		require.NoError(t, err)
+		require.EqualValues(t, "https", parsed.Scheme)
+	})
+
+	t.Run("url without api key", func(t *testing.T) {
+		options := newOptions()
+		options.ZulipApiKey = " "
+
+		require.Error(t, options.Validate())
+	})
+
+	t.Run("api key without url", func(t *testing.T) {
+		options := newOptions()
+		options.ZulipUrl = ""
+
+		require.Error(t, options.Validate())
+	})
+
+	t.Run("url without token", func(t *testing.T) {
+		options := newOptions()
+		options.ZulipToken = ""
+
+		require.Error(t, options.Validate())
+	})
+
+	t.Run("invalid url", func(t *testing.T) {
+		options := newOptions()
+		options.ZulipUrl = "http://"
+
+		require.Error(t, options.Validate())
+	})
+}

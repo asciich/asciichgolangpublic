@@ -10,6 +10,8 @@ import (
 
 	"github.com/moby/moby/api/types/mount"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockergeneric"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -56,7 +58,7 @@ func (d *Docker) BackupVolumes(ctx context.Context, volumeNames []string, archiv
 		return err
 	}
 
-	err = os.MkdirAll(archiveDir, 0o755)
+	err = nativefiles.CreateDirectory(ctx, archiveDir, &filesoptions.CreateOptions{})
 	if err != nil {
 		return tracederrors.TracedErrorf("Unable to create directory '%s': %w", archiveDir, err)
 	}

@@ -170,7 +170,7 @@ func TestFileBase_EnsureLineInFile_testcaseWriteToNonexstingString(t *testing.T)
 				err := fileToTest.Delete(ctx, &filesoptions.DeleteOptions{})
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = fileToTest.EnsureLineInFile(ctx, tt.line)
 					require.NoError(t, err)
 
