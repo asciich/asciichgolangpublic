@@ -15,12 +15,13 @@ func NewChatbotCmd() *cobra.Command {
 		Long: short + `
 
 Usage:
-    ` + os.Args[0] + ` messenger chatbot <run> [flags]
+    ` + os.Args[0] + ` messenger chatbot <run-example|run-ping> [flags]
 `,
 	}
 
 	cmd.AddCommand(
-		NewRunCmd(),
+		NewRunExampleCmd(),
+		NewRunPingCmd(),
 	)
 
 	return cmd

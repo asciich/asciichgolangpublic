@@ -15,6 +15,8 @@ type timeHandler struct {
 	now      func() time.Time
 }
 
+var _ chatbotinterfaces.CommandDescriber = &timeHandler{}
+
 // NewTimeHandler returns a handler which responds with the current time
 // (RFC 3339) to "time", "date" or "now".
 //
@@ -34,6 +36,17 @@ func (t *timeHandler) Matches(ctx context.Context, message string) (bool, error)
 	return ret, nil
 }
 
+func (t *timeHandler) Commands() []chatbotinterfaces.CommandDescription {
+	return []chatbotinterfaces.CommandDescription{
+		{
+			Triggers:    []string{"time", "date", "now"},
+			Description: "Responds with the current time (RFC 3339).",
+		},
+	}
+}
+
+// Handle must only be called after Matches returned true. Otherwise an error
+// wrapping chatbotinterfaces.ErrNoMatchingHandler is returned.
 func (t *timeHandler) Handle(ctx context.Context, message string) (string, error) {
 	matches, err := t.Matches(ctx, message)
 	if err != nil {
