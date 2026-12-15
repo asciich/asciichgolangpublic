@@ -2,14 +2,15 @@ package exoscalenativeclient
 
 import (
 	"context"
+	"sort"
 
 	v3 "github.com/exoscale/egoscale/v3"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
-func ListIamUsers(ctx context.Context, client *v3.Client) ([]string, error) {
-	logging.LogInfoByCtxf(ctx, "List exoscale IAM users started.")
+func ListIamUserNames(ctx context.Context, client *v3.Client) ([]string, error) {
+	logging.LogInfoByCtxf(ctx, "List exoscale IAM user names started.")
 
 	if client == nil {
 		return nil, tracederrors.TracedErrorNil("client")
@@ -20,12 +21,14 @@ func ListIamUsers(ctx context.Context, client *v3.Client) ([]string, error) {
 		return nil, tracederrors.TracedErrorf("Failed to list exoscale IAM users: %w", err)
 	}
 
-	users := []string{}
+	userNames := []string{}
 	for _, u := range resp.Users {
-		users = append(users, u.Email)
+		userNames = append(userNames, u.Email)
 	}
 
-	logging.LogInfoByCtxf(ctx, "List exoscale IAM users finished.")
+	sort.Strings(userNames)
 
-	return users, nil
+	logging.LogInfoByCtxf(ctx, "List exoscale IAM user names finished. Found %d users.", len(userNames))
+
+	return userNames, nil
 }

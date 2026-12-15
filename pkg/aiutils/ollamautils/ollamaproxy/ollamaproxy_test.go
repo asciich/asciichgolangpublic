@@ -827,7 +827,7 @@ func TestOllamaProxy_PromtCounterIgnoresUnauthorizedRequests(t *testing.T) {
 		TargetUrl: upstream.URL,
 	})
 
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		response := doRequest(t, proxyServer.URL, "/api/generate", "Bearer wrong-key", `{}`)
 		require.Equal(t, http.StatusUnauthorized, response.StatusCode)
 	}
@@ -990,7 +990,7 @@ func TestOllamaProxy_MultipleProxiesCanBeCreated(t *testing.T) {
 
 	// Each proxy has to use its own registry, otherwise this panics or errors
 	// because of duplicate metric registration.
-	for i := 0; i < 3; i++ {
+	for range 3 {
 		proxy, err := ollamaproxy.NewOllamaProxy(testContext(), &ollamaproxy.OllamaProxyOptions{
 			TargetUrl: "http://localhost:11434",
 		})

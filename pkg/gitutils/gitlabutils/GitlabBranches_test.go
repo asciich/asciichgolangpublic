@@ -52,7 +52,7 @@ func TestGitlabProjectBranches_pagination(t *testing.T) {
 				require.EqualValues(t, []string{branchName}, branchList)
 
 				expectedBranchesList := []string{}
-				for i := 0; i < 21; i++ {
+				for i := range 21 {
 					expectedBranchesList = append(
 						expectedBranchesList,
 						fmt.Sprintf("testbranch_%03d", i),

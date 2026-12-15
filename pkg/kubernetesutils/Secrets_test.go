@@ -87,7 +87,7 @@ func Test_SecretByNameExists(t *testing.T) {
 				require.NoError(t, err)
 				require.True(t, exists)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = namespace.DeleteSecretByName(ctx, secretName)
 					require.NoError(t, err)
 
@@ -139,7 +139,7 @@ func Test_CheckSecretByNameExists(t *testing.T) {
 				err = namespace.CheckSecretByNameExists(ctx, secretName)
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = namespace.DeleteSecretByName(ctx, secretName)
 					require.NoError(t, err)
 

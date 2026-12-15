@@ -2,6 +2,7 @@ package exoscalenativeclient
 
 import (
 	"context"
+	"sort"
 
 	v3 "github.com/exoscale/egoscale/v3"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -24,6 +25,8 @@ func ListDnsDomainNames(ctx context.Context, client *v3.Client) ([]string, error
 	for _, d := range domains.DNSDomains {
 		names = append(names, d.UnicodeName)
 	}
+
+	sort.Strings(names)
 
 	logging.LogInfoByCtxf(ctx, "List Exoscale DNS domain names finished. Found %d domains.", len(names))
 

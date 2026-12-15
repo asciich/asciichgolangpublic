@@ -182,7 +182,7 @@ func TestGitlabCiYamlFileAddIncludes(t *testing.T) {
 				gitlabCiYamlFile, err := GetGitlabCiYamlFileByPath(emptyFilePath)
 				require.NoError(t, err)
 
-				for i := 0; i < 3; i++ {
+				for range 3 {
 					err = gitlabCiYamlFile.AddInclude(
 						ctx,
 						&GitlabCiYamlInclude{
@@ -198,7 +198,7 @@ func TestGitlabCiYamlFileAddIncludes(t *testing.T) {
 					require.Len(t, includes, 1)
 				}
 
-				for i := 0; i < 3; i++ {
+				for range 3 {
 					err = gitlabCiYamlFile.AddInclude(
 						ctx,
 						&GitlabCiYamlInclude{

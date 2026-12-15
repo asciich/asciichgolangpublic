@@ -47,14 +47,14 @@ func TestKubernetesObject_CreateAndDelete(t *testing.T) {
 				roleYaml += "  name: " + tt.objectName + "\n"
 				roleYaml += "  namespace: " + namespaceName + "\n"
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = k8sObject.CreateByYamlString(ctx, &kubernetesparameteroptions.CreateObjectOptions{YamlString: roleYaml})
 					require.NoError(t, err)
 
 					require.True(t, mustutils.Must(k8sObject.Exists(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = k8sObject.Delete(ctx)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(k8sObject.Exists(ctx)))
@@ -97,7 +97,7 @@ func TestKubernetesObject_ListObjects(t *testing.T) {
 				roleYaml += "  name: " + tt.objectName + "\n"
 				roleYaml += "  namespace: " + namespaceName + "\n"
 
-				for i := 0; i < 3; i++ {
+				for i := range 3 {
 					k8sObject, err := cluster.GetObjectByNames(tt.objectName+strconv.Itoa(i), tt.objectType, namespaceName)
 					require.NoError(t, err)
 					err = k8sObject.CreateByYamlString(ctx, &kubernetesparameteroptions.CreateObjectOptions{YamlString: roleYaml})
@@ -110,7 +110,7 @@ func TestKubernetesObject_ListObjects(t *testing.T) {
 				)
 
 				expectedNames := []string{}
-				for i := 0; i < 3; i++ {
+				for i := range 3 {
 					expectedNames = append(expectedNames, tt.objectName+strconv.Itoa(i))
 				}
 
@@ -210,14 +210,14 @@ func TestKubernetesObject_NamespaceCreateObject(t *testing.T) {
 				namespace, err := cluster.GetNamespaceByName(namespaceName)
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					_, err = namespace.CreateObject(ctx, &kubernetesparameteroptions.CreateObjectOptions{YamlString: roleYaml})
 					require.NoError(t, err)
 
 					require.True(t, mustutils.Must(k8sObject.Exists(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = k8sObject.Delete(ctx)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(k8sObject.Exists(ctx)))
@@ -263,14 +263,14 @@ func TestKubernetesObject_ClusterCreateObject(t *testing.T) {
 				roleYaml += "  name: " + tt.objectName + "\n"
 				roleYaml += "  namespace: " + namespaceName + "\n"
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					_, err = cluster.CreateObject(ctx, &kubernetesparameteroptions.CreateObjectOptions{YamlString: roleYaml})
 					require.NoError(t, err)
 
 					require.True(t, mustutils.Must(k8sObject.Exists(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = k8sObject.Delete(ctx)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(k8sObject.Exists(ctx)))

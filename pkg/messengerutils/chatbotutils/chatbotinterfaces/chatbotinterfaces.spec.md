@@ -23,6 +23,10 @@ This document extends the parent specifications [chatbotutils.spec.md](../chatbo
     - `Commands() []CommandDescription` returns the commands the handler responds to.
     - `CommandDescription` has the fields `Triggers []string` (the messages triggering the command, e.g. `time`, `date`, `now`) and `Description string` (a short description of what the command does).
     - Handlers which do not implement `CommandDescriber` work as usual but are not listed by the `help` command.
+- `DeferredHandler` is an optional interface a `MessageHandler` can implement if it needs a long time to respond (e.g. waiting for an LLM):
+    - `HandleDeferred(ctx context.Context, message string) (*DeferredResponse, error)` is called instead of `Handle` if the message source can receive an answer later. It is only called if `Matches` returned `true` and must return quickly.
+    - `DeferredResponse` has the fields `Immediate string` (sent at once, e.g. `thinking...`) and `Final func(ctx context.Context) (string, error)` (returns the final response). `Final` must not use the `ctx` passed to `HandleDeferred` since it ends with the request.
+    - If the message source can not receive an answer later, `Handle` is used and the caller waits.
 - The chatbot calls `Matches` on the handlers in the order of the `MessageHandler` list and executes `Handle` of the first handler that matches. If `Matches` returns an error, processing is aborted and the error is returned.
 - `ErrNoMatchingHandler` is returned by the chatbot if no handler matches a message. Use `errors.Is` to check for it.
 - Example: A handler with an exact match `TrigGer` only matches the message `TrigGer`. It does not match `trigger` or ` TrigGer `.

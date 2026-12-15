@@ -6,6 +6,8 @@ import (
 	"os"
 
 	"github.com/ulikunitz/xz"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -30,7 +32,7 @@ func Compress(ctx context.Context, inputPath string, outputPath string) error {
 	}
 	defer inputFile.Close()
 
-	outFile, err := os.Create(outputPath)
+	outFile, err := nativefiles.OpenAsWriteCloser(ctx, outputPath, &filesoptions.WriteOptions{})
 	if err != nil {
 		return tracederrors.TracedErrorf("Failed to create output file '%s': %w", outputPath, err)
 	}

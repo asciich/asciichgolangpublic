@@ -3,9 +3,12 @@ package chatbotutils_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"testing"
@@ -163,6 +166,28 @@ func TestNewChatbot(t *testing.T) {
 		bot, err := chatbotutils.NewChatbot(&chatbotutilsoptions.NewChatBotOptions{
 			Webhook:        true,
 			Port:           70000,
+			MessageHandler: testHandlers(),
+		})
+		require.Error(t, err)
+		require.Nil(t, bot)
+	})
+
+	t.Run("Zulip URL without API key", func(t *testing.T) {
+		bot, err := chatbotutils.NewChatbot(&chatbotutilsoptions.NewChatBotOptions{
+			Webhook:        true,
+			ZulipToken:     "secret",
+			ZulipUrl:       "https://chat.example.org",
+			MessageHandler: testHandlers(),
+		})
+		require.Error(t, err)
+		require.Nil(t, bot)
+	})
+
+	t.Run("Zulip URL without token", func(t *testing.T) {
+		bot, err := chatbotutils.NewChatbot(&chatbotutilsoptions.NewChatBotOptions{
+			Webhook:        true,
+			ZulipUrl:       "https://chat.example.org",
+			ZulipApiKey:    "api-key",
 			MessageHandler: testHandlers(),
 		})
 		require.Error(t, err)
@@ -658,5 +683,239 @@ func TestChatbot_Help(t *testing.T) {
 
 		_, body := postMessage(t, port, "help")
 		require.NotContains(t, body, "TrigGer")
+	})
+}
+
+// deferredTestHandler matches "slow". Handle waits for the result, HandleDeferred answers at once.
+type deferredTestHandler struct {
+	final func(ctx context.Context) (string, error)
+}
+
+func (d *deferredTestHandler) Matches(ctx context.Context, message string) (bool, error) {
+	return message == "slow", nil
+}
+
+func (d *deferredTestHandler) Handle(ctx context.Context, message string) (string, error) {
+	return d.final(ctx)
+}
+
+func (d *deferredTestHandler) HandleDeferred(ctx context.Context, message string) (*chatbotinterfaces.DeferredResponse, error) {
+	return &chatbotinterfaces.DeferredResponse{Immediate: "thinking...", Final: d.final}, nil
+}
+
+// zulipApiRequest is a message received by the fake Zulip API.
+type zulipApiRequest struct {
+	User     string
+	Password string
+	Form     url.Values
+}
+
+// startFakeZulipApi starts a fake Zulip server and returns its URL and the received messages.
+func startFakeZulipApi(t *testing.T) (string, <-chan zulipApiRequest) {
+	t.Helper()
+
+	received := make(chan zulipApiRequest, 10)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost || r.URL.Path != "/api/v1/messages" {
+			http.NotFound(w, r)
+			return
+		}
+
+		user, password, _ := r.BasicAuth()
+		_ = r.ParseForm()
+
+		received <- zulipApiRequest{User: user, Password: password, Form: r.PostForm}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"result": "success", "msg": ""}`)
+	}))
+	t.Cleanup(server.Close)
+
+	return server.URL, received
+}
+
+func waitForZulipApiRequest(t *testing.T, received <-chan zulipApiRequest) zulipApiRequest {
+	t.Helper()
+
+	select {
+	case request := <-received:
+		return request
+	case <-time.After(5 * time.Second):
+		require.FailNow(t, "No message received by the Zulip API.")
+	}
+
+	return zulipApiRequest{}
+}
+
+func TestChatbot_ZulipDeferredResponse(t *testing.T) {
+	newOptions := func(zulipUrl string, final func(ctx context.Context) (string, error)) *chatbotutilsoptions.NewChatBotOptions {
+		options := &chatbotutilsoptions.NewChatBotOptions{
+			ZulipToken:     "secret",
+			MessageHandler: []chatbotinterfaces.MessageHandler{&deferredTestHandler{final: final}},
+		}
+
+		if zulipUrl != "" {
+			options.ZulipUrl = zulipUrl
+			options.ZulipApiKey = "api-key"
+		}
+
+		return options
+	}
+
+	t.Run("immediate response and the result is posted using the Zulip API", func(t *testing.T) {
+		zulipUrl, received := startFakeZulipApi(t)
+
+		port, stop := startBot(t, newOptions(zulipUrl, func(ctx context.Context) (string, error) {
+			return "the result", nil
+		}))
+		defer stop()
+
+		status, _, body := postJSON(t, port, newZulipPayload(t, "slow", "secret"))
+		require.EqualValues(t, http.StatusOK, status)
+		require.JSONEq(t, `{"content": "thinking..."}`, body)
+
+		request := waitForZulipApiRequest(t, received)
+		require.EqualValues(t, "ping-bot-bot@chat.example.org", request.User)
+		require.EqualValues(t, "api-key", request.Password)
+		require.EqualValues(t, "private", request.Form.Get("type"))
+		require.EqualValues(t, "[9]", request.Form.Get("to"))
+		require.EqualValues(t, "the result", request.Form.Get("content"))
+	})
+
+	t.Run("immediate response is sent before the final response is ready", func(t *testing.T) {
+		zulipUrl, received := startFakeZulipApi(t)
+		release := make(chan struct{})
+
+		port, stop := startBot(t, newOptions(zulipUrl, func(ctx context.Context) (string, error) {
+			<-release
+			return "the result", nil
+		}))
+		defer stop()
+
+		status, _, body := postJSON(t, port, newZulipPayload(t, "slow", "secret"))
+		require.EqualValues(t, http.StatusOK, status)
+		require.JSONEq(t, `{"content": "thinking..."}`, body)
+
+		select {
+		case <-received:
+			require.FailNow(t, "The final response must not be posted before it is ready.")
+		case <-time.After(200 * time.Millisecond):
+		}
+
+		close(release)
+
+		request := waitForZulipApiRequest(t, received)
+		require.EqualValues(t, "the result", request.Form.Get("content"))
+	})
+
+	t.Run("failed final response posts the fixed error text", func(t *testing.T) {
+		zulipUrl, received := startFakeZulipApi(t)
+
+		port, stop := startBot(t, newOptions(zulipUrl, func(ctx context.Context) (string, error) {
+			return "", errors.New("secret internal details")
+		}))
+		defer stop()
+
+		status, _, _ := postJSON(t, port, newZulipPayload(t, "slow", "secret"))
+		require.EqualValues(t, http.StatusOK, status)
+
+		request := waitForZulipApiRequest(t, received)
+		require.EqualValues(t, chatbotutils.DeferredFailedResponse, request.Form.Get("content"))
+		require.NotContains(t, request.Form.Get("content"), "secret internal details")
+	})
+
+	t.Run("long final response is split", func(t *testing.T) {
+		zulipUrl, received := startFakeZulipApi(t)
+
+		port, stop := startBot(t, newOptions(zulipUrl, func(ctx context.Context) (string, error) {
+			return strings.Repeat("a", 25000), nil
+		}))
+		defer stop()
+
+		status, _, _ := postJSON(t, port, newZulipPayload(t, "slow", "secret"))
+		require.EqualValues(t, http.StatusOK, status)
+
+		joined := ""
+		for range 3 {
+			content := waitForZulipApiRequest(t, received).Form.Get("content")
+			require.LessOrEqual(t, len(content), 10000)
+			joined += content
+		}
+
+		require.Len(t, joined, 25000)
+	})
+
+	t.Run("stream messages are answered in the same topic", func(t *testing.T) {
+		zulipUrl, received := startFakeZulipApi(t)
+
+		port, stop := startBot(t, newOptions(zulipUrl, func(ctx context.Context) (string, error) {
+			return "the result", nil
+		}))
+		defer stop()
+
+		payload := `{
+			"data": "slow", "token": "secret", "bot_email": "bot@chat.example.org", "trigger": "mention",
+			"message": {"type": "stream", "display_recipient": "general", "subject": "my topic", "sender_email": "user@chat.example.org"}
+		}`
+
+		status, _, _ := postJSON(t, port, payload)
+		require.EqualValues(t, http.StatusOK, status)
+
+		request := waitForZulipApiRequest(t, received)
+		require.EqualValues(t, "stream", request.Form.Get("type"))
+		require.EqualValues(t, "general", request.Form.Get("to"))
+		require.EqualValues(t, "my topic", request.Form.Get("topic"))
+	})
+
+	t.Run("without the Zulip API the response is returned directly", func(t *testing.T) {
+		port, stop := startBot(t, newOptions("", func(ctx context.Context) (string, error) {
+			return "the result", nil
+		}))
+		defer stop()
+
+		status, _, body := postJSON(t, port, newZulipPayload(t, "slow", "secret"))
+		require.EqualValues(t, http.StatusOK, status)
+		require.JSONEq(t, `{"content": "the result"}`, body)
+	})
+
+	t.Run("without a usable reply target the response is returned directly", func(t *testing.T) {
+		zulipUrl, received := startFakeZulipApi(t)
+
+		port, stop := startBot(t, newOptions(zulipUrl, func(ctx context.Context) (string, error) {
+			return "the result", nil
+		}))
+		defer stop()
+
+		payload := `{"data": "slow", "token": "secret", "bot_email": "bot@chat.example.org", "trigger": "mention", "message": {}}`
+
+		status, _, body := postJSON(t, port, payload)
+		require.EqualValues(t, http.StatusOK, status)
+		require.JSONEq(t, `{"content": "the result"}`, body)
+
+		select {
+		case <-received:
+			require.FailNow(t, "Nothing must be posted using the Zulip API.")
+		case <-time.After(200 * time.Millisecond):
+		}
+	})
+
+	t.Run("plain text requests wait for the response", func(t *testing.T) {
+		zulipUrl, received := startFakeZulipApi(t)
+
+		port, stop := startBot(t, newOptions(zulipUrl, func(ctx context.Context) (string, error) {
+			return "the result", nil
+		}))
+		defer stop()
+
+		status, body := postMessage(t, port, "slow")
+		require.EqualValues(t, http.StatusOK, status)
+		require.EqualValues(t, "the result", body)
+
+		select {
+		case <-received:
+			require.FailNow(t, "Nothing must be posted using the Zulip API.")
+		case <-time.After(200 * time.Millisecond):
+		}
 	})
 }

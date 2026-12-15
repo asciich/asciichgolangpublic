@@ -77,7 +77,7 @@ func TestGitRepository_Init_minimal(t *testing.T) {
 				require.False(t, mustutils.Must(repo.IsInitialized(ctx)))
 				require.False(t, mustutils.Must(repo.HasInitialCommit(ctx)))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = repo.Init(
 						ctx,
 						&parameteroptions.CreateRepositoryOptions{
@@ -135,7 +135,7 @@ func TestGitRepository_IsGitRepository(t *testing.T) {
 				require.NoError(t, err)
 				require.False(t, isRepo)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					mustutils.Must0(repo.Init(
 						ctx,
 						&parameteroptions.CreateRepositoryOptions{
@@ -168,7 +168,7 @@ func TestGitRepository_Init(t *testing.T) {
 				repo := getGitRepositoryToTest(tt.implementationName)
 				defer repo.Delete(ctx, &filesoptions.DeleteOptions{})
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.Delete(ctx, &filesoptions.DeleteOptions{})
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(repo.Exists(ctx)))
@@ -176,7 +176,7 @@ func TestGitRepository_Init(t *testing.T) {
 					require.False(t, mustutils.Must(repo.HasInitialCommit(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.Create(ctx, &filesoptions.CreateOptions{})
 					require.NoError(t, err)
 					require.True(t, mustutils.Must(repo.Exists(ctx)))
@@ -184,7 +184,7 @@ func TestGitRepository_Init(t *testing.T) {
 					require.False(t, mustutils.Must(repo.HasInitialCommit(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.Init(ctx, &parameteroptions.CreateRepositoryOptions{})
 					require.NoError(t, err)
 					require.True(t, mustutils.Must(repo.Exists(ctx)))
@@ -192,7 +192,7 @@ func TestGitRepository_Init(t *testing.T) {
 					require.False(t, mustutils.Must(repo.HasInitialCommit(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.Init(
 						ctx,
 						&parameteroptions.CreateRepositoryOptions{
@@ -206,7 +206,7 @@ func TestGitRepository_Init(t *testing.T) {
 					require.True(t, mustutils.Must(repo.HasInitialCommit(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.Delete(ctx, &filesoptions.DeleteOptions{})
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(repo.Exists(ctx)))
@@ -239,7 +239,7 @@ func TestGitRepository_Init_fullInOneStep(t *testing.T) {
 				defer repo.Delete(ctx, &filesoptions.DeleteOptions{})
 				repo.Delete(ctx, &filesoptions.DeleteOptions{})
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.Init(
 						ctx,
 						&parameteroptions.CreateRepositoryOptions{
@@ -278,13 +278,13 @@ func TestGitRepository_CreateAndDeleteRepository(t *testing.T) {
 				repo := getGitRepositoryToTest(tt.implementationName)
 				defer repo.Delete(ctx, &filesoptions.DeleteOptions{})
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.Delete(ctx, &filesoptions.DeleteOptions{})
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(repo.Exists(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.CreateAndInit(
 						ctx,
 						&parameteroptions.CreateRepositoryOptions{
@@ -297,7 +297,7 @@ func TestGitRepository_CreateAndDeleteRepository(t *testing.T) {
 					require.True(t, mustutils.Must(repo.IsInitialized(ctx)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := repo.Delete(ctx, &filesoptions.DeleteOptions{})
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(repo.Exists(ctx)))
@@ -555,7 +555,7 @@ func TestGitRepository_CloneRepository_idempotence(t *testing.T) {
 				err = clonedRepo.Delete(ctx, &filesoptions.DeleteOptions{})
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = clonedRepo.CloneRepository(ctx, upstreamRepo)
 					require.NoError(t, err)
 				}
@@ -948,7 +948,7 @@ func TestGitRepository_CreateTag(t *testing.T) {
 				require.Len(t, tagList, 0)
 
 				expectedTags := []string{}
-				for i := 0; i < 5; i++ {
+				for i := range 5 {
 
 					tagNameToAdd := "ExampleTag" + strconv.Itoa(i)
 
@@ -1742,7 +1742,7 @@ func TestGitRepository_CreateAndDeleteBranch(t *testing.T) {
 
 				require.False(t, mustutils.Must(gitRepo.BranchByNameExists(ctx, "testbranch")))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = gitRepo.CreateBranch(
 						ctx,
 						&parameteroptions.CreateBranchOptions{
@@ -1756,7 +1756,7 @@ func TestGitRepository_CreateAndDeleteBranch(t *testing.T) {
 				err = gitRepo.CheckoutBranchByName(ctx, defaultBranchName)
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = gitRepo.DeleteBranchByName(ctx, "testbranch")
 					require.NoError(t, err)
 
@@ -1928,7 +1928,7 @@ func TestGitRepository_AddAndRemoveRemote(t *testing.T) {
 
 				require.False(t, mustutils.Must(gitRepo.RemoteByNameExists(ctx, "example")))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := gitRepo.AddRemote(
 						ctx,
 						&gitparameteroptions.GitRemoteAddOptions{
@@ -1941,7 +1941,7 @@ func TestGitRepository_AddAndRemoveRemote(t *testing.T) {
 					require.True(t, mustutils.Must(gitRepo.RemoteByNameExists(ctx, "example")))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := gitRepo.RemoveRemoteByName(ctx, "example")
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(gitRepo.RemoteByNameExists(ctx, "example")))

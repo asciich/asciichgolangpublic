@@ -29,7 +29,7 @@ func TestNamespace_CreateAndDeleteNamespace(t *testing.T) {
 				require.NoError(t, err)
 				require.False(t, mustutils.Must(cluster.NamespaceByNameExists(ctx, namespaceName)))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					namespace, err := cluster.CreateNamespaceByName(ctx, namespaceName)
 					require.NoError(t, err)
 
@@ -42,7 +42,7 @@ func TestNamespace_CreateAndDeleteNamespace(t *testing.T) {
 					require.True(t, exists)
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := cluster.DeleteNamespaceByName(ctx, namespaceName)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(cluster.NamespaceByNameExists(ctx, namespaceName)))

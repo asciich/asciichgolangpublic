@@ -9,9 +9,12 @@ Options of [`chatbotutils`](../README.md).
     - `Port`: port of the webserver. Default is `8080`.
     - `Metrics`: exposes `/metrics`. Requires `Webhook`.
     - `ZulipToken`: token of the Zulip outgoing webhook bot. If set, Zulip requests must contain the same token. If empty the token is not checked.
+    - `ZulipUrl`: URL of the Zulip server (missing scheme defaults to `https`). Together with `ZulipApiKey` slow handlers can post their answer later. Requires `ZulipToken`.
+    - `ZulipApiKey`: API key of the Zulip outgoing webhook bot. Requires `ZulipUrl`.
     - `MessageHandler`: list of message handlers (see [`chatbotinterfaces`](../chatbotinterfaces/README.md)). At least one is required. A help handler is added automatically in front of them.
 - `GetName()` and `GetDescription()` return the configured value or the default.
 - `GetPort()` returns the configured port or the default.
+- `IsZulipApiConfigured()` and `GetZulipUrl()` provide the Zulip API configuration.
 - `Validate()` checks the options.
 
 For specifications see [chatbotutils.spec.md](../chatbotutils.spec.md)

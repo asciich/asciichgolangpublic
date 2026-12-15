@@ -7,7 +7,6 @@ import (
 	"crypto/x509"
 	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"time"
 
@@ -369,7 +368,7 @@ func (n *NativeClient) DownloadAsFile(ctx context.Context, downloadOptions *http
 		return nil, tracederrors.TracedErrorf("Failed to create parent directory '%s': %w", parentDir, err)
 	}
 
-	outFd, err := os.Create(outputFilePath)
+	outFd, err := nativefiles.OpenAsWriteCloser(ctx, outputFilePath, &filesoptions.WriteOptions{})
 	if err != nil {
 		return nil, tracederrors.TracedError(err)
 	}
@@ -383,7 +382,10 @@ func (n *NativeClient) DownloadAsFile(ctx context.Context, downloadOptions *http
 
 	chunkSize := httpgeneric.GetProgressEveryNBytes(ctx)
 	if chunkSize <= 0 {
-		outFd.ReadFrom(response.Body)
+		_, err = io.Copy(outFd, response.Body)
+		if err != nil {
+			return nil, tracederrors.TracedErrorf("Error while downloading '%s': %w", url, err)
+		}
 	} else {
 		buf := make([]byte, chunkSize)
 		var downloadedBytes int64

@@ -42,7 +42,7 @@ func TestMergeRequestCreateAndClose(t *testing.T) {
 				branch, err := testProject.CreateBranchFromDefaultBranch(ctx, testBranchName)
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					mergeRequest, err := branch.CreateMergeRequest(
 						ctx,
 						&gitlaboptions.GitlabCreateMergeRequestOptions{
@@ -68,7 +68,7 @@ func TestMergeRequestCreateAndClose(t *testing.T) {
 
 				mergeRequest, err := testProject.GetOpenMergeRequestByTitle(ctx, tt.mergeRequestTitle)
 				require.NoError(t, err)
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := mergeRequest.Close(ctx, "closed for testing")
 					require.NoError(t, err)
 
@@ -124,7 +124,7 @@ func TestMergeRequestCreateAndClose_withLabels(t *testing.T) {
 				branch, err := testProject.CreateBranchFromDefaultBranch(ctx, testBranchName)
 				require.NoError(t, err)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					branchName, err := branch.GetName()
 					require.NoError(t, err)
 
@@ -169,7 +169,7 @@ func TestMergeRequestCreateAndClose_withLabels(t *testing.T) {
 				require.NoError(t, err)
 				mergeRequest, err := testProject.GetOpenMergeRequestBySourceAndTargetBranch(ctx, branchName, defaultBranchName)
 				require.NoError(t, err)
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = mergeRequest.Close(ctx, "closed for testing")
 					require.NoError(t, err)
 

@@ -122,7 +122,7 @@ func TestBashRunCommandExitCode(t *testing.T) {
 	}
 
 	tests := []TestCase{}
-	for i := 0; i < 128; i++ {
+	for i := range 128 {
 		tests = append(tests, TestCase{
 			command:          []string{"bash", "-c", fmt.Sprintf("exit %v", i)},
 			expectedExitCode: i,

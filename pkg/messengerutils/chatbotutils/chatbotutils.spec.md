@@ -25,6 +25,15 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - A payload which is not valid JSON or has no `bot_email` results in `400`.
     - If `ZulipToken` is set, the `token` of the payload must be the same (compared in constant time). Otherwise the status is `401`. If `ZulipToken` is empty the token is not checked. Plain text requests are not affected.
     - The response of the first matching handler is returned with status `200` as JSON `{"content": "<response>"}`, which Zulip posts as reply of the bot. An empty response results in `{"response_not_required": true}`.
+    - Slow handlers can answer later. A handler implementing `DeferredHandler` of [`chatbotinterfaces`](chatbotinterfaces/README.md) (e.g. the ollama prompt handler) returns an immediate response, e.g. `thinking...`, and a function returning the final response:
+        - This is only used for Zulip requests and only if `ZulipUrl` and `ZulipApiKey` are set. In all other cases (plain text, Zulip without the API, a payload without a usable reply target) `Handle` is used and the caller waits for the response.
+        - The immediate response is returned at once as `{"content": "<immediate response>"}`. The final response is awaited in the background (at most 5 minutes) and posted as a new message using `POST /api/v1/messages` of the Zulip API. The bot email of the payload and `ZulipApiKey` are used as basic auth.
+        - The reply goes to the same stream and topic or to the same recipients of the direct message.
+        - Responses longer than 9000 characters are split into several messages.
+        - If the final response fails the fixed text `Sorry, processing your message failed.` is posted. The details are only logged. An empty final response is not posted.
+        - On shutdown running deferred responses get 5 seconds to finish. After this they are cancelled.
+        - The bot type "Outgoing webhook" is required. Its API key is used to post the final response.
+        - A deferred request is counted in the metrics when the immediate response is returned.
     - All other errors use the same status codes and plain text bodies as for plain text requests (e.g. `404` if no handler matches).
     - The raw payload is never logged, since it contains the token. If no message handler took the request, the sender, the trigger and the extracted message are logged instead.
 - If `Metrics: true` in `NewChatBotOptions` is set additionally the `/metrics` endpoint is exposed in the Prometheus format providing metrics:
@@ -49,7 +58,7 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - HTTP method, path, mime type (`Content-Type` of the request), the source (plain text or Zulip with sender and trigger) and the message passed to the handlers.
     - Mime type and message are logged escaped, so they can not forge log lines.
     - The message is truncated to the first 1024 bytes. The log message contains the full size of the message and whether it was truncated.
-- Reusable message handlers like `ping`, `time` and `help` are provided by [`chatbotmessagehandler`](chatbotmessagehandler/README.md).
+- Reusable message handlers like `ping`, `time`, `help` and `ollama-prompt` are provided by [`chatbotmessagehandler`](chatbotmessagehandler/README.md).
 
 ## Options
 
@@ -64,14 +73,19 @@ The options are defined in the sub package [`chatbotutilsoptions`](chatbotutilso
     - `Port int` is the port the webserver listens on. `0` means not set and results in the default `8080`. It is only used if `Webhook` is `true`.
     - `Metrics bool` additionally exposes the `/metrics` endpoint on the same webserver. Default is `false`.
     - `ZulipToken string` is the token of the Zulip outgoing webhook bot. If set, Zulip requests must contain the same token. Default is empty (the token is not checked).
+    - `ZulipUrl string` is the URL of the Zulip server (e.g. `https://chat.example.org`, parsed with [`urlsutils`](../../urlsutils/README.md), a missing scheme defaults to `https`). Together with `ZulipApiKey` it enables the deferred responses. Default is empty (deferred responses disabled).
+    - `ZulipApiKey string` is the API key of the Zulip outgoing webhook bot used to post the deferred responses.
     - `MessageHandler []chatbotinterfaces.MessageHandler` is the list of message handlers. The first matching handler is executed. It is required and must contain at least one handler. The help handler is added automatically in front of them.
 - `GetName() string` and `GetDescription() string` return the stripped configured value or the default if it is empty. They can be called on a `nil` receiver.
 - `GetPort() (int, error)` returns the configured port or the default `8080` if `Port` is `0`. It returns an error if the port is not between `1` and `65535`.
+- `IsZulipApiConfigured() bool` returns `true` if `ZulipUrl` is set. `GetZulipUrl() (*url.URL, error)` returns the parsed URL of the Zulip server and an error if it is not set or invalid.
 - `Validate() error` checks the options:
     - `Metrics: true` requires `Webhook: true`, since the metrics are served by the webserver of the webhook.
     - `Port` must be `0` (default) or between `1` and `65535`.
     - `MessageHandler` must not be empty and must not contain a `nil` handler.
     - At least one input channel must be enabled. Currently the webhook is the only one, so `Webhook: true` is required.
+    - `ZulipUrl` and `ZulipApiKey` must be set together and `ZulipUrl` must be a valid URL.
+    - If `ZulipUrl` is set `ZulipToken` is required. Without the token everybody reaching the webhook could make the bot post messages using its API key.
     - The options themselves must not be `nil`.
 - Example usage:
     - `&chatbotutilsoptions.NewChatBotOptions{Name: "my-bot", Description: "My first bot.", Webhook: true, Port: 8080, Metrics: true, MessageHandler: []chatbotinterfaces.MessageHandler{chatbotmessagehandler.NewPingHandler(), chatbotmessagehandler.NewTimeHandler(nil)}}`

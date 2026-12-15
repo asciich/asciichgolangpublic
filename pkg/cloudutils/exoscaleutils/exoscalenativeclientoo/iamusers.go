@@ -35,5 +35,5 @@ func (e *ExoscaleIAMUsers) ListUserNames(ctx context.Context) ([]string, error) 
 		return nil, err
 	}
 
-	return exoscalenativeclient.ListIamUsers(ctx, nativeClient)
+	return exoscalenativeclient.ListIamUserNames(ctx, nativeClient)
 }

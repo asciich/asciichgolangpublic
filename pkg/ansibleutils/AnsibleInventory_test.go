@@ -98,7 +98,7 @@ func Test_CreateGroupByName(t *testing.T) {
 
 		require.False(t, mustutils.Must(inventory.GroupByNameExists(ctx, groupName)))
 
-		for k := 0; k < 2; k++ {
+		for range 2 {
 			_, err := inventory.CreateGroupByName(ctx, groupName)
 			require.NoError(t, err)
 

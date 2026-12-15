@@ -2,13 +2,14 @@ package containerimagehandler
 
 import (
 	"context"
-	"os"
 	"strings"
 
 	"github.com/google/go-containerregistry/pkg/name"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/tempfiles"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
@@ -57,9 +58,14 @@ func DownloadImageAsArchive(ctx context.Context, imageNameAndTag string, outputP
 		return err
 	}
 
-	f, err := os.Create(outputPath)
+	err = nativefiles.Create(ctx, outputPath, &filesoptions.CreateOptions{})
 	if err != nil {
 		return tracederrors.TracedErrorf("Failed to creat outputPath to download container image '%s' as archive '%s': %w", imageNameAndTag, outputPath, err)
+	}
+
+	f, err := nativefiles.OpenAsWriteCloser(ctx, outputPath, &filesoptions.WriteOptions{})
+	if err != nil {
+		return err
 	}
 	defer f.Close()
 

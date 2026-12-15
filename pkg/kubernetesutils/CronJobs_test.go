@@ -46,7 +46,7 @@ func Test_CronJobByNameExists(t *testing.T) {
 				require.NoError(t, err)
 				require.True(t, exists)
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = namespace.DeleteCronJobByName(ctx, cronJobName)
 					require.NoError(t, err)
 

@@ -5,6 +5,7 @@ Interfaces used by the chatbot packages:
 - `Chatbot`: a chatbot created by [`chatbotutils`](../README.md).
 - `MessageHandler`: processes a single message. Reusable handlers are provided by [`chatbotmessagehandler`](../chatbotmessagehandler/README.md).
 - `CommandDescriber`: optionally implemented by a `MessageHandler` to describe its commands (`CommandDescription` with `Triggers` and `Description`). The `help` command lists them.
+- `DeferredHandler`: optionally implemented by a `MessageHandler` which needs a long time to respond. It returns an immediate response (e.g. `thinking...`) and a function delivering the final response later (currently Zulip with the Zulip API configured).
 - `ErrNoMatchingHandler`: returned if no handler matches a message.
 
 ## Usage

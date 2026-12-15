@@ -50,7 +50,7 @@ func TestDirectoryExists(t *testing.T) {
 			require.NoError(t, err)
 			require.True(t, exists)
 
-			for i := 0; i < 2; i++ {
+			for range 2 {
 				err = directory.Delete(ctx, &filesoptions.DeleteOptions{})
 				require.NoError(t, err)
 
@@ -59,7 +59,7 @@ func TestDirectoryExists(t *testing.T) {
 				require.False(t, exists)
 			}
 
-			for i := 0; i < 2; i++ {
+			for range 2 {
 				err = directory.Create(ctx, &filesoptions.CreateOptions{})
 				require.NoError(t, err)
 
@@ -68,7 +68,7 @@ func TestDirectoryExists(t *testing.T) {
 				require.True(t, exists)
 			}
 
-			for i := 0; i < 2; i++ {
+			for range 2 {
 				err = directory.Delete(ctx, &filesoptions.DeleteOptions{})
 				require.NoError(t, err)
 

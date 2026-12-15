@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
 	"github.com/asciich/asciichgolangpublic/pkg/messengerutils/chatbotutils/chatbotinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/messengerutils/chatbotutils/chatbotmessagehandler"
 	"github.com/asciich/asciichgolangpublic/pkg/messengerutils/chatbotutils/chatbotmessagehandler/chatbotmessagehandleroptions"
@@ -198,5 +199,117 @@ func TestHelpHandler(t *testing.T) {
 		}, "\n")
 
 		require.EqualValues(t, expected, response)
+	})
+}
+
+func TestOllamaPromptHandler(t *testing.T) {
+	ctx := context.Background()
+
+	newHandler := func(t *testing.T) chatbotinterfaces.MessageHandler {
+		t.Helper()
+
+		// Nothing listens on port 1. Requests fail immediately.
+		handler, err := chatbotmessagehandler.NewOllamaPromptHandler(&chatbotmessagehandleroptions.NewOllamaPromptHandlerOptions{
+			BaseUrl: "http://127.0.0.1:1",
+		})
+		require.NoError(t, err)
+
+		return handler
+	}
+
+	t.Run("nil options", func(t *testing.T) {
+		handler, err := chatbotmessagehandler.NewOllamaPromptHandler(nil)
+		require.Error(t, err)
+		require.Nil(t, handler)
+	})
+
+	t.Run("missing base url", func(t *testing.T) {
+		handler, err := chatbotmessagehandler.NewOllamaPromptHandler(&chatbotmessagehandleroptions.NewOllamaPromptHandlerOptions{BaseUrl: "  "})
+		require.Error(t, err)
+		require.Nil(t, handler)
+	})
+
+	for _, message := range []string{"What is the capital of Switzerland?", "ping", "x", "  hello\n"} {
+		t.Run("matches '"+message+"'", func(t *testing.T) {
+			matches, err := newHandler(t).Matches(ctx, message)
+			require.NoError(t, err)
+			require.True(t, matches)
+		})
+	}
+
+	for _, message := range []string{"", " ", "\n\t "} {
+		t.Run("does not match blank message '"+message+"'", func(t *testing.T) {
+			handler := newHandler(t)
+
+			matches, err := handler.Matches(ctx, message)
+			require.NoError(t, err)
+			require.False(t, matches)
+
+			_, err = handler.Handle(ctx, message)
+			require.ErrorIs(t, err, chatbotinterfaces.ErrNoMatchingHandler)
+		})
+	}
+
+	t.Run("is listed by the help command", func(t *testing.T) {
+		describer, ok := newHandler(t).(chatbotinterfaces.CommandDescriber)
+		require.True(t, ok)
+
+		commands := describer.Commands()
+		require.Len(t, commands, 1)
+		require.EqualValues(t, []string{"any other message"}, commands[0].Triggers)
+		require.NotEmpty(t, commands[0].Description)
+	})
+
+	t.Run("unreachable ollama results in an error", func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+
+		_, err := newHandler(t).Handle(ctx, "What is the capital of Switzerland?")
+		require.Error(t, err)
+		require.NotErrorIs(t, err, chatbotinterfaces.ErrNoMatchingHandler)
+	})
+}
+
+func TestOllamaPromptHandler_Deferred(t *testing.T) {
+	ctx := context.Background()
+
+	newHandler := func(t *testing.T) chatbotinterfaces.DeferredHandler {
+		t.Helper()
+
+		// Nothing listens on port 1. Requests fail immediately.
+		handler, err := chatbotmessagehandler.NewOllamaPromptHandler(&chatbotmessagehandleroptions.NewOllamaPromptHandlerOptions{
+			BaseUrl: "http://127.0.0.1:1",
+		})
+		require.NoError(t, err)
+
+		deferred, ok := handler.(chatbotinterfaces.DeferredHandler)
+		require.True(t, ok)
+
+		return deferred
+	}
+
+	t.Run("immediate response is thinking", func(t *testing.T) {
+		response, err := newHandler(t).HandleDeferred(ctx, "What is the capital of Switzerland?")
+		require.NoError(t, err)
+		require.EqualValues(t, "thinking...", response.Immediate)
+		require.NotNil(t, response.Final)
+	})
+
+	t.Run("the request is only sent by the final function", func(t *testing.T) {
+		// HandleDeferred itself must not fail even if ollama is not reachable.
+		response, err := newHandler(t).HandleDeferred(ctx, "What is the capital of Switzerland?")
+		require.NoError(t, err)
+
+		finalCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+
+		_, err = response.Final(finalCtx)
+		require.Error(t, err)
+		require.NotErrorIs(t, err, chatbotinterfaces.ErrNoMatchingHandler)
+	})
+
+	t.Run("blank message does not match", func(t *testing.T) {
+		_, err := newHandler(t).HandleDeferred(ctx, "  \n")
+		require.ErrorIs(t, err, chatbotinterfaces.ErrNoMatchingHandler)
 	})
 }

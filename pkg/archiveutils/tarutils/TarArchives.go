@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/slicesutils"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -406,14 +408,7 @@ func ExtractFileFromTarArchive(ctx context.Context, archivePath string, fileName
 		return err
 	}
 
-	destFile, err := os.Create(destPath)
-	if err != nil {
-		return tracederrors.TracedErrorf("Failed to create destination file '%s': %w", destPath, err)
-	}
-	defer destFile.Close()
-
-	_, err = destFile.Write(content)
-	if err != nil {
+	if err := nativefiles.WriteBytes(ctx, destPath, content, &filesoptions.WriteOptions{}); err != nil {
 		return tracederrors.TracedErrorf("Failed to write to destination file '%s': %w", destPath, err)
 	}
 

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -15,6 +14,8 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/archiveutils/tarutils"
 	"github.com/asciich/asciichgolangpublic/pkg/archiveutils/tarutils/tarparameteroptions"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandoutput"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
+	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kuberneteserrors"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kubernetesparameteroptions"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -806,14 +807,13 @@ func CopyFileFromPod(ctx context.Context, config *rest.Config, podName string, n
 
 	logging.LogInfoByCtxf(ctx, "Copy file '%s' from container '%s' of pod '%s' of namespace '%s' to local '%s' started.", srcPath, containerName, podName, namespaceName, destFile)
 
-	// Create the destination directory if it doesn't exist
 	destDir := filepath.Dir(destFile)
-	if err := os.MkdirAll(destDir, 0755); err != nil {
+	if err := nativefiles.CreateDirectory(ctx, destDir, &filesoptions.CreateOptions{}); err != nil {
 		return tracederrors.TracedErrorf("failed to create destination directory '%s': %w", destDir, err)
 	}
 
 	// Create destination file
-	destFileHandle, err := os.Create(destFile)
+	destFileHandle, err := nativefiles.OpenAsWriteCloser(ctx, destFile, &filesoptions.WriteOptions{})
 	if err != nil {
 		return tracederrors.TracedErrorf("failed to create destination file '%s': %w", destFile, err)
 	}

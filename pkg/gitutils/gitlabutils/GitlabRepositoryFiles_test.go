@@ -124,7 +124,7 @@ func TestGitlabProjectsGetFileList_pagination(t *testing.T) {
 				require.True(t, hasNoRepositoryFiles)
 
 				expectedFileList := []string{}
-				for i := 0; i < 21; i++ {
+				for i := range 21 {
 					expectedFileList = append(
 						expectedFileList,
 						fmt.Sprintf("asd%03d.txt", i),

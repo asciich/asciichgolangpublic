@@ -51,7 +51,7 @@ func TestKind_CreateAndDeleteCluster(t *testing.T) {
 
 				require.False(t, mustutils.Must(kind.ClusterByNameExists(ctx, clusterName)))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					kindCluster, err := kind.CreateCluster(ctx, &kindparameteroptions.CreateClusterOptions{Name: clusterName})
 					require.NoError(t, err)
 
@@ -60,7 +60,7 @@ func TestKind_CreateAndDeleteCluster(t *testing.T) {
 					require.EqualValues(t, "kind-"+clusterName, mustutils.Must(kindCluster.GetName()))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err = kind.DeleteClusterByName(ctx, clusterName)
 					require.NoError(t, err)
 
@@ -99,13 +99,13 @@ func TestKind_CreateNamespace(t *testing.T) {
 				require.NoError(t, err)
 				require.False(t, mustutils.Must(cluster.NamespaceByNameExists(ctx, namespaceName)))
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					_, err := cluster.CreateNamespaceByName(ctx, namespaceName)
 					require.NoError(t, err)
 					require.True(t, mustutils.Must(cluster.NamespaceByNameExists(ctx, namespaceName)))
 				}
 
-				for i := 0; i < 2; i++ {
+				for range 2 {
 					err := cluster.DeleteNamespaceByName(ctx, namespaceName)
 					require.NoError(t, err)
 					require.False(t, mustutils.Must(cluster.NamespaceByNameExists(ctx, namespaceName)))
