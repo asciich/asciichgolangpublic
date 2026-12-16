@@ -206,7 +206,7 @@ func UpdateConfigMap(ctx context.Context, clientset *kubernetes.Clientset, names
 	return nil
 }
 
-func ListConfigMaps(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
+func ListConfigMapNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
 	if clientset == nil {
 		return nil, tracederrors.TracedErrorNil("clientset")
 	}
@@ -230,8 +230,4 @@ func ListConfigMaps(ctx context.Context, clientset *kubernetes.Clientset, namesp
 	sort.Strings(configMapNames)
 
 	return configMapNames, nil
-}
-
-func ListConfigMapNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
-	return ListConfigMaps(ctx, clientset, namespaceName)
 }

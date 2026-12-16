@@ -45,7 +45,7 @@ func Test_Example_CreateAndDeleteCronJob(t *testing.T) {
 	err = nativekubernetes.DeleteCronJob(ctx, clientset, namespaceName, cronJobName)
 	require.NoError(t, err)
 
-	cronJobNames, err := nativekubernetes.ListCronJobs(ctx, clientset, namespaceName)
+	cronJobNames, err := nativekubernetes.ListCronJobNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, cronJobNames, cronJobName)
 
@@ -53,7 +53,7 @@ func Test_Example_CreateAndDeleteCronJob(t *testing.T) {
 	err = nativekubernetes.CreateCronJob(ctx, clientset, namespaceName, cronJobName, cronJobSchedule, cronJobImage, cronJobCommand, nil)
 	require.NoError(t, err)
 
-	cronJobNames, err = nativekubernetes.ListCronJobs(ctx, clientset, namespaceName)
+	cronJobNames, err = nativekubernetes.ListCronJobNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.Contains(t, cronJobNames, cronJobName)
 
@@ -66,7 +66,7 @@ func Test_Example_CreateAndDeleteCronJob(t *testing.T) {
 	err = nativekubernetes.DeleteCronJob(ctx, clientset, namespaceName, cronJobName)
 	require.NoError(t, err)
 
-	cronJobNames, err = nativekubernetes.ListCronJobs(ctx, clientset, namespaceName)
+	cronJobNames, err = nativekubernetes.ListCronJobNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, cronJobNames, cronJobName)
 
@@ -75,7 +75,7 @@ func Test_Example_CreateAndDeleteCronJob(t *testing.T) {
 	err = nativekubernetes.DeleteCronJob(ctx, clientset, namespaceName, cronJobName)
 	require.NoError(t, err)
 
-	cronJobNames, err = nativekubernetes.ListCronJobs(ctx, clientset, namespaceName)
+	cronJobNames, err = nativekubernetes.ListCronJobNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, cronJobNames, cronJobName)
 }

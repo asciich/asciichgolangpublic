@@ -300,7 +300,7 @@ func WaitForDeploymentAvailable(ctx context.Context, clientSet *kubernetes.Clien
 	}
 }
 
-func ListDeployments(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
+func ListDeploymentNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
 	if clientset == nil {
 		return nil, tracederrors.TracedErrorNil("clientset")
 	}
@@ -324,8 +324,4 @@ func ListDeployments(ctx context.Context, clientset *kubernetes.Clientset, names
 	sort.Strings(deploymentNames)
 
 	return deploymentNames, nil
-}
-
-func ListDeploymentNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
-	return ListDeployments(ctx, clientset, namespaceName)
 }

@@ -1,6 +1,7 @@
 package nativekubernetes_test
 
 import (
+	"sort"
 	"testing"
 	"time"
 
@@ -105,7 +106,7 @@ func Test_WaitForReplicaSetDeleted(t *testing.T) {
 	})
 }
 
-func Test_ListReplicaSets(t *testing.T) {
+func Test_ListReplicaSetNames(t *testing.T) {
 	ctx := getCtx()
 
 	// -----
@@ -149,7 +150,7 @@ func Test_ListReplicaSets(t *testing.T) {
 			})
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListReplicaSets(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListReplicaSetNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, created := range replicaSetNames[:i+1] {
@@ -165,7 +166,7 @@ func Test_ListReplicaSets(t *testing.T) {
 			err = nativekubernetes.DeleteReplicaSet(ctx, clientset, name, namespaceName)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListReplicaSets(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListReplicaSetNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, deleted := range replicaSetNames[:i+1] {
@@ -175,5 +176,12 @@ func Test_ListReplicaSets(t *testing.T) {
 				require.Contains(t, listed, stillPresent)
 			}
 		}
+	})
+
+	t.Run("returned replicaSet names are sorted", func(t *testing.T) {
+		replicaSetNames, err := nativekubernetes.ListReplicaSetNames(ctx, clientset, namespaceName)
+		require.NoError(t, err)
+
+		require.True(t, sort.StringsAreSorted(replicaSetNames))
 	})
 }

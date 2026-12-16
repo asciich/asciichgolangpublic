@@ -289,7 +289,7 @@ func WaitForDaemonSetAvailable(ctx context.Context, clientSet *kubernetes.Client
 	}
 }
 
-func ListDaemonSets(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
+func ListDaemonSetNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
 	if clientset == nil {
 		return nil, tracederrors.TracedErrorNil("clientset")
 	}
@@ -313,8 +313,4 @@ func ListDaemonSets(ctx context.Context, clientset *kubernetes.Clientset, namesp
 	sort.Strings(daemonSetNames)
 
 	return daemonSetNames, nil
-}
-
-func ListDaemonSetNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
-	return ListDaemonSets(ctx, clientset, namespaceName)
 }

@@ -1,4 +1,8 @@
-# chatbotutilsoptions
+# chatbotutilsoptions specifications
+
+These are the specifications for the [`chatbotutilsoptions` package](README.md).
+
+This document extends the parent specifications [chatbotutils.spec.md](../chatbotutils.spec.md).
 
 Options of [`chatbotutils`](../README.md).
 

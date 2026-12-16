@@ -1,6 +1,7 @@
 package nativekubernetes_test
 
 import (
+	"sort"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -65,7 +66,7 @@ func Test_CreateAndDeleteCronJob(t *testing.T) {
 	})
 }
 
-func Test_ListCronJobs(t *testing.T) {
+func Test_ListCronJobNames(t *testing.T) {
 	ctx := getCtx()
 
 	// -----
@@ -107,7 +108,7 @@ func Test_ListCronJobs(t *testing.T) {
 			err = nativekubernetes.CreateCronJob(ctx, clientset, namespaceName, name, cronJobSchedule, cronJobImage, cronJobCommand, nil)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListCronJobs(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListCronJobNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, created := range cronJobNames[:i+1] {
@@ -123,7 +124,7 @@ func Test_ListCronJobs(t *testing.T) {
 			err = nativekubernetes.DeleteCronJob(ctx, clientset, namespaceName, name)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListCronJobs(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListCronJobNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, deleted := range cronJobNames[:i+1] {
@@ -133,5 +134,12 @@ func Test_ListCronJobs(t *testing.T) {
 				require.Contains(t, listed, stillPresent)
 			}
 		}
+	})
+
+	t.Run("returned CronJob names are sorted", func(t *testing.T) {
+		cronJobNames, err := nativekubernetes.ListCronJobNames(ctx, clientset, namespaceName)
+		require.NoError(t, err)
+
+		require.True(t, sort.StringsAreSorted(cronJobNames))
 	})
 }

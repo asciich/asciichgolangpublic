@@ -46,7 +46,7 @@ func Test_Example_CreateAndDeleteSecret(t *testing.T) {
 	err = nativekubernetes.DeleteSecret(ctx, clientset, namespaceName, secretName)
 	require.NoError(t, err)
 
-	secretNames, err := nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+	secretNames, err := nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, secretNames, secretName)
 
@@ -54,7 +54,7 @@ func Test_Example_CreateAndDeleteSecret(t *testing.T) {
 	err = nativekubernetes.CreateSecret(ctx, clientset, namespaceName, secretName, secretData)
 	require.NoError(t, err)
 
-	secretNames, err = nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+	secretNames, err = nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.Contains(t, secretNames, secretName)
 
@@ -67,7 +67,7 @@ func Test_Example_CreateAndDeleteSecret(t *testing.T) {
 	err = nativekubernetes.CreateSecret(ctx, clientset, namespaceName, secretName, secretData)
 	require.NoError(t, err)
 
-	secretNames, err = nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+	secretNames, err = nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.Contains(t, secretNames, secretName)
 
@@ -75,7 +75,7 @@ func Test_Example_CreateAndDeleteSecret(t *testing.T) {
 	err = nativekubernetes.DeleteSecret(ctx, clientset, namespaceName, secretName)
 	require.NoError(t, err)
 
-	secretNames, err = nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+	secretNames, err = nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, secretNames, secretName)
 
@@ -84,7 +84,7 @@ func Test_Example_CreateAndDeleteSecret(t *testing.T) {
 	err = nativekubernetes.DeleteSecret(ctx, clientset, namespaceName, secretName)
 	require.NoError(t, err)
 
-	secretNames, err = nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+	secretNames, err = nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, secretNames, secretName)
 }

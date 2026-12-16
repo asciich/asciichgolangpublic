@@ -1,6 +1,7 @@
 package nativekubernetes_test
 
 import (
+	"sort"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -40,7 +41,7 @@ func Test_CreateAndDeleteSecret(t *testing.T) {
 		err = nativekubernetes.DeleteSecret(ctx, clientset, namespaceName, secretName)
 		require.NoError(t, err)
 
-		secretNames, err := nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+		secretNames, err := nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 		require.NoError(t, err)
 		require.NotContains(t, secretNames, secretName)
 
@@ -49,7 +50,7 @@ func Test_CreateAndDeleteSecret(t *testing.T) {
 			err = nativekubernetes.CreateSecret(ctx, clientset, namespaceName, secretName, secretData)
 			require.NoError(t, err)
 
-			secretNames, err = nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+			secretNames, err = nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 			require.Contains(t, secretNames, secretName)
 
@@ -60,7 +61,7 @@ func Test_CreateAndDeleteSecret(t *testing.T) {
 			err = nativekubernetes.DeleteSecret(ctx, clientset, namespaceName, secretName)
 			require.NoError(t, err)
 
-			secretNames, err = nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+			secretNames, err = nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 			require.NotContains(t, secretNames, secretName)
 		}
@@ -131,7 +132,7 @@ func Test_ReadSecretNotFound(t *testing.T) {
 	})
 }
 
-func Test_ListSecrets(t *testing.T) {
+func Test_ListSecretNames(t *testing.T) {
 	ctx := getCtx()
 
 	// -----
@@ -166,7 +167,7 @@ func Test_ListSecrets(t *testing.T) {
 			err = nativekubernetes.CreateSecret(ctx, clientset, namespaceName, name, secretData)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, created := range secretNames[:i+1] {
@@ -182,7 +183,7 @@ func Test_ListSecrets(t *testing.T) {
 			err = nativekubernetes.DeleteSecret(ctx, clientset, namespaceName, name)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListSecrets(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, deleted := range secretNames[:i+1] {
@@ -192,5 +193,12 @@ func Test_ListSecrets(t *testing.T) {
 				require.Contains(t, listed, stillPresent)
 			}
 		}
+	})
+
+	t.Run("returned secret names are sorted", func(t *testing.T) {
+		secretNames, err := nativekubernetes.ListSecretNames(ctx, clientset, namespaceName)
+		require.NoError(t, err)
+
+		require.True(t, sort.StringsAreSorted(secretNames))
 	})
 }
