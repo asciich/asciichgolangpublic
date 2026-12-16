@@ -21,7 +21,7 @@ func NewCreateRecordWithPublicIp() *cobra.Command {
 		Long: short + `
 		
 To create or update the record "dynamic.example.com" use:
-	` + os.Args[0] + ` cloud exoscale exoscaledns create-record-with-public-ip` + os.Args[0] + ` cloud exoscale exoscaledns create-record-with-public-ip`,
+	` + os.Args[0] + ` cloud exoscale exoscale dns create-record-with-public-ip --domain="example.com" --record="dynamic"`,
 		Run: func(cmd *cobra.Command, args []string) {
 			ctx := contextutils.GetVerbosityContextByCobraCmd(cmd)
 
