@@ -138,7 +138,7 @@ func CreateCronJob(ctx context.Context, clientset *kubernetes.Clientset, namespa
 	return nil
 }
 
-func ListCronJobs(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
+func ListCronJobNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
 	if clientset == nil {
 		return nil, tracederrors.TracedErrorNil("clientset")
 	}
@@ -162,8 +162,4 @@ func ListCronJobs(ctx context.Context, clientset *kubernetes.Clientset, namespac
 	sort.Strings(cronJobNames)
 
 	return cronJobNames, nil
-}
-
-func ListCronJobNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
-	return ListCronJobs(ctx, clientset, namespaceName)
 }

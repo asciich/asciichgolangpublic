@@ -1007,3 +1007,8 @@ When asking for checking the repo consistency:
 - Work in this order, one file per step: library code, library tests, CLI command, README, then build and test.
 - Stop and ask only if the spec contradicts the AGENTS.md or a requirement cannot be met. Name the exact conflict.
 - After writing or changing a test or example, run `go vet` on the affected package before finishing. Fix every reported problem.
+
+## Environment notes
+
+- Test suites for `kindutils` / `kubernetesutils` / `filesutils/commandexecutorfile` (container-based) require a running Docker daemon and a kind cluster. This sandbox cannot provide that: it is an unprivileged container (`CapEff: 0`, seccomp blocks `unshare` even for root), so `dockerd` cannot extract image layers (`unshare: operation not permitted`). In such environments, verify with `go build ./...`, `go vet ./...`, `gofmt -l` and compile-only test runs (`go test -run "TestNoSuchTest" ./pkg/...`) instead of full test execution.
+- Files in this repository may be owned by uid 1001; before editing with `file_editor`, take ownership with `sudo chown -R openhands:openhands <dir>` (AGENTS.md "Editing files" rule).

@@ -300,7 +300,7 @@ func WaitForReplicaSetAvailable(ctx context.Context, clientSet *kubernetes.Clien
 	}
 }
 
-func ListReplicaSets(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
+func ListReplicaSetNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
 	if clientset == nil {
 		return nil, tracederrors.TracedErrorNil("clientset")
 	}
@@ -324,8 +324,4 @@ func ListReplicaSets(ctx context.Context, clientset *kubernetes.Clientset, names
 	sort.Strings(replicaSetNames)
 
 	return replicaSetNames, nil
-}
-
-func ListReplicaSetNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
-	return ListReplicaSets(ctx, clientset, namespaceName)
 }

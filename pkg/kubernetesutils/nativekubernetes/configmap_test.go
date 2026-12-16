@@ -2,6 +2,7 @@ package nativekubernetes_test
 
 import (
 	"context"
+	"sort"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -72,7 +73,7 @@ func Test_CreateAndDeleteConfigMap(t *testing.T) {
 	})
 }
 
-func Test_ListConfigMaps(t *testing.T) {
+func Test_ListConfigMapNames(t *testing.T) {
 	ctx := getCtx()
 
 	// -----
@@ -112,7 +113,7 @@ func Test_ListConfigMaps(t *testing.T) {
 			err = nativekubernetes.CreateConfigMap(ctx, clientset, namespaceName, name, configMapData, nil)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListConfigMaps(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListConfigMapNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, created := range configMapNames[:i+1] {
@@ -128,7 +129,7 @@ func Test_ListConfigMaps(t *testing.T) {
 			err = nativekubernetes.DeleteConfigMap(ctx, clientset, namespaceName, name)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListConfigMaps(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListConfigMapNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, deleted := range configMapNames[:i+1] {
@@ -138,5 +139,12 @@ func Test_ListConfigMaps(t *testing.T) {
 				require.Contains(t, listed, stillPresent)
 			}
 		}
+	})
+
+	t.Run("returned ConfigMap names are sorted", func(t *testing.T) {
+		configMapNames, err := nativekubernetes.ListConfigMapNames(ctx, clientset, namespaceName)
+		require.NoError(t, err)
+
+		require.True(t, sort.StringsAreSorted(configMapNames))
 	})
 }

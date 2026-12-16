@@ -1,6 +1,7 @@
 package nativekubernetes_test
 
 import (
+	"sort"
 	"testing"
 	"time"
 
@@ -106,7 +107,7 @@ func Test_WaitForDeleted(t *testing.T) {
 	})
 }
 
-func Test_ListPods(t *testing.T) {
+func Test_ListPodNames(t *testing.T) {
 	ctx := getCtx()
 
 	// -----
@@ -154,7 +155,7 @@ func Test_ListPods(t *testing.T) {
 				})
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListPods(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListPodNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, created := range podNames[:i+1] {
@@ -170,7 +171,7 @@ func Test_ListPods(t *testing.T) {
 			err = nativekubernetes.DeletePod(ctx, clientset, name, namespaceName)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListPods(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListPodNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, deleted := range podNames[:i+1] {
@@ -180,6 +181,13 @@ func Test_ListPods(t *testing.T) {
 				require.Contains(t, listed, stillPresent)
 			}
 		}
+	})
+
+	t.Run("returned pod names are sorted", func(t *testing.T) {
+		podNames, err := nativekubernetes.ListPodNames(ctx, clientset, namespaceName)
+		require.NoError(t, err)
+
+		require.True(t, sort.StringsAreSorted(podNames))
 	})
 }
 

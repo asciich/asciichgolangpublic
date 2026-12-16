@@ -46,7 +46,7 @@ func Test_Example_CreateAndDeleteConfigMap(t *testing.T) {
 	err = nativekubernetes.DeleteConfigMap(ctx, clientset, namespaceName, configMapName)
 	require.NoError(t, err)
 
-	configMapNames, err := nativekubernetes.ListConfigMaps(ctx, clientset, namespaceName)
+	configMapNames, err := nativekubernetes.ListConfigMapNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, configMapNames, configMapName)
 
@@ -54,7 +54,7 @@ func Test_Example_CreateAndDeleteConfigMap(t *testing.T) {
 	err = nativekubernetes.CreateConfigMap(ctx, clientset, namespaceName, configMapName, configMapData, nil)
 	require.NoError(t, err)
 
-	configMapNames, err = nativekubernetes.ListConfigMaps(ctx, clientset, namespaceName)
+	configMapNames, err = nativekubernetes.ListConfigMapNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.Contains(t, configMapNames, configMapName)
 
@@ -72,7 +72,7 @@ func Test_Example_CreateAndDeleteConfigMap(t *testing.T) {
 	err = nativekubernetes.DeleteConfigMap(ctx, clientset, namespaceName, configMapName)
 	require.NoError(t, err)
 
-	configMapNames, err = nativekubernetes.ListConfigMaps(ctx, clientset, namespaceName)
+	configMapNames, err = nativekubernetes.ListConfigMapNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, configMapNames, configMapName)
 
@@ -81,7 +81,7 @@ func Test_Example_CreateAndDeleteConfigMap(t *testing.T) {
 	err = nativekubernetes.DeleteConfigMap(ctx, clientset, namespaceName, configMapName)
 	require.NoError(t, err)
 
-	configMapNames, err = nativekubernetes.ListConfigMaps(ctx, clientset, namespaceName)
+	configMapNames, err = nativekubernetes.ListConfigMapNames(ctx, clientset, namespaceName)
 	require.NoError(t, err)
 	require.NotContains(t, configMapNames, configMapName)
 }

@@ -1,6 +1,7 @@
 package nativekubernetes_test
 
 import (
+	"sort"
 	"testing"
 	"time"
 
@@ -102,7 +103,7 @@ func Test_WaitForDeploymentDeleted(t *testing.T) {
 	})
 }
 
-func Test_ListDeployments(t *testing.T) {
+func Test_ListDeploymentNames(t *testing.T) {
 	ctx := getCtx()
 
 	// -----
@@ -146,7 +147,7 @@ func Test_ListDeployments(t *testing.T) {
 			})
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListDeployments(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListDeploymentNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, created := range deploymentNames[:i+1] {
@@ -162,7 +163,7 @@ func Test_ListDeployments(t *testing.T) {
 			err = nativekubernetes.DeleteDeployment(ctx, clientset, name, namespaceName)
 			require.NoError(t, err)
 
-			listed, err := nativekubernetes.ListDeployments(ctx, clientset, namespaceName)
+			listed, err := nativekubernetes.ListDeploymentNames(ctx, clientset, namespaceName)
 			require.NoError(t, err)
 
 			for _, deleted := range deploymentNames[:i+1] {
@@ -172,5 +173,12 @@ func Test_ListDeployments(t *testing.T) {
 				require.Contains(t, listed, stillPresent)
 			}
 		}
+	})
+
+	t.Run("returned deployment names are sorted", func(t *testing.T) {
+		deploymentNames, err := nativekubernetes.ListDeploymentNames(ctx, clientset, namespaceName)
+		require.NoError(t, err)
+
+		require.True(t, sort.StringsAreSorted(deploymentNames))
 	})
 }

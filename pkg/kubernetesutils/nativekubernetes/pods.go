@@ -856,7 +856,7 @@ func CopyFileFromPod(ctx context.Context, config *rest.Config, podName string, n
 	return nil
 }
 
-func ListPods(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
+func ListPodNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
 	if clientset == nil {
 		return nil, tracederrors.TracedErrorNil("clientset")
 	}
@@ -880,10 +880,6 @@ func ListPods(ctx context.Context, clientset *kubernetes.Clientset, namespaceNam
 	sort.Strings(podNames)
 
 	return podNames, nil
-}
-
-func ListPodNames(ctx context.Context, clientset *kubernetes.Clientset, namespaceName string) ([]string, error) {
-	return ListPods(ctx, clientset, namespaceName)
 }
 
 // ValidateSSHKeyInSecret tests if a Kubernetes secret contains a valid SSH private key

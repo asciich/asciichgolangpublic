@@ -17,4 +17,6 @@ Options of [`chatbotutils`](../README.md).
 - `IsZulipApiConfigured()` and `GetZulipUrl()` provide the Zulip API configuration.
 - `Validate()` checks the options.
 
-For specifications see [chatbotutils.spec.md](../chatbotutils.spec.md)
+## Specifications
+
+For specifications see [chatbotutilsoptions.spec.md](chatbotutilsoptions.spec.md)
