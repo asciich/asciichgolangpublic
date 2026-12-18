@@ -737,8 +737,8 @@ func (t *TmuxWindow) WaitUntilCliPromptReady(ctx context.Context) (err error) {
 		return err
 	}
 
-	nTries := 30
-	for i := 0; i < nTries; i++ {
+	const nTries = 30
+	for i := range nTries {
 		lines, err := t.GetShownLines()
 		if err != nil {
 			return err

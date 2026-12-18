@@ -50,7 +50,7 @@ func ListVolumeNames(ctx context.Context) ([]string, error) {
 		return nil, err
 	}
 
-	return docker.ListVolumes(ctx)
+	return docker.ListVolumeNames(ctx)
 }
 
 // List the names of all files and directories inside the docker volume

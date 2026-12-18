@@ -38,7 +38,7 @@ func (d *Docker) BackupVolumes(ctx context.Context, volumeNames []string, archiv
 
 	// Referencing a non-existing volume in a mount would silently create an empty one.
 	// Fail early and name all missing volumes at once.
-	existingVolumes, err := d.ListVolumes(ctx)
+	existingVolumes, err := d.ListVolumeNames(ctx)
 	if err != nil {
 		return err
 	}

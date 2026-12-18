@@ -114,14 +114,14 @@ func Test_BackupAndRestoreVolumes(t *testing.T) {
 					require.NoError(t, runCommandToRemoveVolume(ctx, volumeA))
 					require.NoError(t, runCommandToRemoveVolume(ctx, volumeB))
 
-					volumes, err := docker.ListVolumes(ctx)
+					volumes, err := docker.ListVolumeNames(ctx)
 					require.NoError(t, err)
 					require.NotContains(t, volumes, volumeA)
 					require.NotContains(t, volumes, volumeB)
 
 					require.NoError(t, docker.RestoreVolumes(ctx, archivePath))
 
-					volumes, err = docker.ListVolumes(ctx)
+					volumes, err = docker.ListVolumeNames(ctx)
 					require.NoError(t, err)
 					require.Contains(t, volumes, volumeA)
 					require.Contains(t, volumes, volumeB)
@@ -172,7 +172,7 @@ func Test_BackupAndRestoreVolumes(t *testing.T) {
 					require.Error(t, err)
 					require.NoFileExists(t, archivePath)
 
-					volumes, err := docker.ListVolumes(ctx)
+					volumes, err := docker.ListVolumeNames(ctx)
 					require.NoError(t, err)
 					require.NotContains(t, volumes, missingVolume)
 				})
@@ -204,7 +204,7 @@ func Test_BackupAndRestoreVolumes(t *testing.T) {
 					require.ErrorIs(t, err, dockergeneric.ErrNoManifest)
 
 					// Nothing was restored.
-					volumes, err := docker.ListVolumes(ctx)
+					volumes, err := docker.ListVolumeNames(ctx)
 					require.NoError(t, err)
 					require.NotContains(t, volumes, singleVolume)
 				})

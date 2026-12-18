@@ -5,7 +5,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
-	"github.com/asciich/asciichgolangpublic/pkg/cloudutils/exoscaleutils/exoscalenativeclient"
+	"github.com/asciich/asciichgolangpublic/pkg/cloudutils/exoscaleutils/exoscalegeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/cloudutils/exoscaleutils/exoscalenativeclientoo"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -21,7 +21,7 @@ func NewListCmd() *cobra.Command {
 		Long: short + `
 
 Usage:
-	# Export the credentails as ` + exoscalenativeclient.ENV_VAR_EXOSCALE_API_KEY + `and ` + exoscalenativeclient.ENV_VAR_EXOSCALE_API_SECRET + `
+	# Export the credentails as ` + exoscalegeneric.ENV_VAR_EXOSCALE_API_KEY + `and ` + exoscalegeneric.ENV_VAR_EXOSCALE_API_SECRET + `
 	` + os.Args[0] + ` cloud exoscale exoscaleiam exoscaleusers list`,
 		Run: func(cmd *cobra.Command, args []string) {
 			ctx := contextutils.GetVerbosityContextByCobraCmd(cmd)

@@ -23,7 +23,7 @@ type Docker interface {
 
 	ListContainers(ctx context.Context) ([]containerinterfaces.Container, error)
 	ListContainerNames(ctx context.Context) ([]string, error)
-	ListVolumes(ctx context.Context) ([]string, error)
+	ListVolumeNames(ctx context.Context) ([]string, error)
 
 	BackupVolume(ctx context.Context, volumeName string, archivePath string) error
 	ListVolumeFileNames(ctx context.Context, volumeName string) ([]string, error)

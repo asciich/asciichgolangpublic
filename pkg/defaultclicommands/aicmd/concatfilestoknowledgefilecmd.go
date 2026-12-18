@@ -12,25 +12,32 @@ import (
 )
 
 func NewConcatFilesToKnowledgeFileCmd() *cobra.Command {
-	const short = "Concat files in a directory to one knowledge file."
+	const short = "Concat files to one knowledge file."
 
 	cmd := &cobra.Command{
-		Use:   "concat-files-to-knowledge-file",
+		Use:   "concat-files-to-knowledge-file <path>...",
 		Short: short,
 		Long: short + `
 
+Every path is either a file or a directory.
+Directories are searched recursively for files.
+The result is written to stdout, so it can be redirected to a file or piped to the clipboard.
+
 Usage:
-    ` + os.Args[0] + ` ai concat-files-to-knowledge-file`,
+    ` + os.Args[0] + ` ai concat-files-to-knowledge-file <path>...
+
+Usage example:
+    ` + os.Args[0] + ` ai concat-files-to-knowledge-file a.txt b.txt
+    ` + os.Args[0] + ` ai concat-files-to-knowledge-file cmd pkg/aiutils > knowledge.txt`,
 		Run: func(cmd *cobra.Command, args []string) {
 			ctx := contextutils.GetVerbosityContextByCobraCmd(cmd)
 
-			if len(args) != 1 {
-				logging.LogFatal("Please specify exactly one directory to include the files.")
+			if len(args) < 1 {
+				logging.LogFatal("Please specify at least one file or directory to include.")
 			}
 
-			sourcePath := args[0]
-
-			fmt.Println(mustutils.Must(aiutils.ConcatFilesToKnowledgeFile(ctx, sourcePath)))
+			// The output already ends with a newline, so Print is used instead of Println.
+			fmt.Print(mustutils.Must(aiutils.ConcatFilesToKnowledgeFile(ctx, args)))
 		},
 	}
 

@@ -5,20 +5,18 @@ import (
 
 	v3 "github.com/exoscale/egoscale/v3"
 	"github.com/exoscale/egoscale/v3/credentials"
+	"github.com/asciich/asciichgolangpublic/pkg/cloudutils/exoscaleutils/exoscalegeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/environmentvariables"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
-const ENV_VAR_EXOSCALE_API_KEY = "EXOSCALE_API_KEY"
-const ENV_VAR_EXOSCALE_API_SECRET = "EXOSCALE_API_SECRET"
-
 func NewNativeClientFromEnvVars(ctx context.Context) (*v3.Client, error) {
-	apiKey, err := environmentvariables.GetEnvValueAsString(ctx, ENV_VAR_EXOSCALE_API_KEY, false)
+	apiKey, err := environmentvariables.GetEnvValueAsString(ctx, exoscalegeneric.ENV_VAR_EXOSCALE_API_KEY, false)
 	if err != nil {
 		return nil, err
 	}
 
-	secretKey, err := environmentvariables.GetEnvValueAsString(ctx, ENV_VAR_EXOSCALE_API_SECRET, false)
+	secretKey, err := environmentvariables.GetEnvValueAsString(ctx, exoscalegeneric.ENV_VAR_EXOSCALE_API_SECRET, false)
 	if err != nil {
 		return nil, err
 	}
