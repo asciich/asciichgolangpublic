@@ -807,6 +807,72 @@ pkg/<domain>/<packagename>/
     }
     ```
 
+## Waiting and Periodic Execution
+
+- Do **not** use `time.Sleep` in non-test code to wait or to repeat work. A sleep can't be interrupted. A cancelled context (Ctrl+C, `SIGTERM`, timeout) is only noticed after the sleep ends.
+- Use a timer or ticker in a `select` together with `ctx.Done()`:
+    - `time.NewTicker` for work which is repeated at a fixed interval.
+    - `time.NewTimer` for a single wait (e.g. a retry backoff).
+- Always stop them with `defer ticker.Stop()` / `defer timer.Stop()`.
+    - A `defer` inside a loop only runs when the function returns. Put a single wait into a small helper function, see the example below.
+- Do not use `time.After` inside loops. It allocates a new timer in every iteration.
+- `time.NewTicker` panics if the interval is `<= 0`. Validate the interval first and return a `tracederrors` error.
+- A function which runs until the context is cancelled returns `nil` when the cancellation is the reason it stopped. Log this, as required by [Avoid silent `nil` error returns](#implementation).
+- The loop belongs in the library function, not in the CLI command. The CLI command creates a context which is cancelled on `SIGINT`/`SIGTERM` with `signal.NotifyContext` and passes it on (see [CLI Commands](#cli-commands)).
+- In tests do not use `time.Sleep` to wait for a condition. Use `require.Eventually`.
+- Use:
+    ```golang
+    // Repeats work every interval until the context is cancelled.
+    func RunPeriodically(ctx context.Context, interval time.Duration, work func(ctx context.Context) error) error {
+        if work == nil {
+            return tracederrors.TracedErrorNil("work")
+        }
+
+        if interval <= 0 {
+            return tracederrors.TracedErrorf("interval must be greater than 0 but is '%s'", interval)
+        }
+
+        logging.LogInfoByCtxf(ctx, "Run periodically every '%s' started.", interval)
+
+        ticker := time.NewTicker(interval)
+        defer ticker.Stop()
+
+        for {
+            err := work(ctx)
+            if err != nil {
+                return err
+            }
+
+            select {
+            case <-ctx.Done():
+                logging.LogInfoByCtxf(ctx, "Run periodically stopped because the context is done: %s", ctx.Err())
+                return nil
+            case <-ticker.C:
+            }
+        }
+    }
+
+    // Waits for the given duration or until the context is cancelled.
+    func wait(ctx context.Context, duration time.Duration) error {
+        timer := time.NewTimer(duration)
+        defer timer.Stop()
+
+        select {
+        case <-ctx.Done():
+            return tracederrors.TracedErrorf("Wait of '%s' interrupted: %w", duration, ctx.Err())
+        case <-timer.C:
+            return nil
+        }
+    }
+    ```
+- Instead of:
+    ```golang
+    for {
+        mustutils.Must0(doWork(ctx))
+        time.Sleep(interval) // Not interruptible: ignores a cancelled context and the code after the loop is unreachable.
+    }
+    ```
+
 ## Documentation
 
 - All `Example_*_test.go` files are meant for documentation. They must all be listed and linked in the corresponding `README.md`. This is done as a bullet point list.
@@ -999,6 +1065,10 @@ When asking for checking the repo consistency:
         ```bash
         grep -rnE "func Example_[A-Z]" --include=*_test.go .
         ```
+- Validate that no `time.Sleep` is used in non-test code (see [Waiting and Periodic Execution](#waiting-and-periodic-execution)). Every match must be replaced by a timer or ticker. This command must return no matches:
+    ```bash
+    grep -rn "time\.Sleep(" --include=*.go . | grep -v "_test.go"
+    ```
 
 ## Working method for agents
 

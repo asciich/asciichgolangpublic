@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	v3 "github.com/exoscale/egoscale/v3"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -130,9 +131,10 @@ func CreateDnsDomainRecord(ctx context.Context, client *v3.Client, domainName st
 	return nil
 }
 
-// Creates (or updates) the record on the DNS domain with the current public IP address.
+// Creates (or updates) the records on the DNS domain with the current public IP address.
+// All specified records are set to the same public IP.
 // This is useful to act as dynamic DNS client.
-func CreateDnsDomainRecordWithCurrentPublicAddress(ctx context.Context, client *v3.Client, domainName string, recordName string) error {
+func CreateDnsDomainRecordsWithCurrentPublicAddress(ctx context.Context, client *v3.Client, domainName string, recordNames []string) error {
 	if client == nil {
 		return tracederrors.TracedErrorNil("client")
 	}
@@ -141,19 +143,80 @@ func CreateDnsDomainRecordWithCurrentPublicAddress(ctx context.Context, client *
 		return tracederrors.TracedErrorEmptyString("domainName")
 	}
 
-	if recordName == "" {
-		return tracederrors.TracedErrorEmptyString("recordName")
+	if len(recordNames) == 0 {
+		return tracederrors.TracedErrorf("recordNames is empty")
 	}
+
+	for _, r := range recordNames {
+		if r == "" {
+			return tracederrors.TracedErrorEmptyString("recordName")
+		}
+	}
+
+	logging.LogInfoByCtxf(ctx, "Create Exoscale DNS records %v of domain '%s' with current public IP address started.", recordNames, domainName)
 
 	ipAddress, err := publicips.GetPublicIp(ctx)
 	if err != nil {
 		return err
 	}
 
-	return CreateDnsDomainRecord(ctx, client, domainName, &dnsoptions.CreateDnsDomainRecordOptions{
-		RecordType:  "A",
-		IPv4Address: ipAddress,
-		Name:        recordName,
-		TTL:         60,
-	})
+	for _, r := range recordNames {
+		err = CreateDnsDomainRecord(ctx, client, domainName, &dnsoptions.CreateDnsDomainRecordOptions{
+			RecordType:  "A",
+			IPv4Address: ipAddress,
+			Name:        r,
+			TTL:         60,
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	logging.LogInfoByCtxf(ctx, "Create Exoscale DNS records %v of domain '%s' with current public IP address finished.", recordNames, domainName)
+
+	return nil
+}
+
+// Creates (or updates) the records on the DNS domain with the current public IP address
+// and repeats this every 'interval' until the context is cancelled.
+// The first update is performed immediately.
+// This is useful to act as dynamic DNS client.
+//
+// Returns nil if the context is cancelled. Returns the error if an update fails.
+func KeepDnsDomainRecordsUpToDateWithCurrentPublicAddress(ctx context.Context, client *v3.Client, domainName string, recordNames []string, interval time.Duration) error {
+	if interval <= 0 {
+		return tracederrors.TracedErrorf("interval must be greater than 0 but is '%s'", interval)
+	}
+
+	logging.LogInfoByCtxf(ctx, "Keep Exoscale DNS records %v of domain '%s' up to date with current public IP address every '%s' started.", recordNames, domainName, interval)
+
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		err := CreateDnsDomainRecordsWithCurrentPublicAddress(ctx, client, domainName, recordNames)
+		if err != nil {
+			if ctx.Err() != nil {
+				// The update was interrupted by the cancellation, this is not a failure.
+				break
+			}
+
+			return err
+		}
+
+		logging.LogInfoByCtxf(ctx, "Wait '%s' before next update of the public IP address.", interval)
+
+		select {
+		case <-ctx.Done():
+		case <-ticker.C:
+		}
+
+		if ctx.Err() != nil {
+			break
+		}
+	}
+
+	logging.LogInfoByCtxf(ctx, "Keep Exoscale DNS records %v of domain '%s' up to date stopped because the context was cancelled: %s", recordNames, domainName, ctx.Err())
+
+	return nil
 }
