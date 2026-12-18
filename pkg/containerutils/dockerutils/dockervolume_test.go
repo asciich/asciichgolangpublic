@@ -76,7 +76,7 @@ func Test_BackupAndRestoreVolume(t *testing.T) {
 				require.NoError(t, err)
 
 				// Verify the volume is gone
-				volumes, err := docker.ListVolumes(ctx)
+				volumes, err := docker.ListVolumeNames(ctx)
 				require.NoError(t, err)
 				require.NotContains(t, volumes, volumeName, "Volume should be removed")
 
@@ -85,7 +85,7 @@ func Test_BackupAndRestoreVolume(t *testing.T) {
 				require.NoError(t, err)
 
 				// Verify the volume exists again
-				volumes, err = docker.ListVolumes(ctx)
+				volumes, err = docker.ListVolumeNames(ctx)
 				require.NoError(t, err)
 				require.Contains(t, volumes, volumeName, "Volume should exist after restore")
 

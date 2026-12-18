@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/spf13/cobra"
+	"github.com/asciich/asciichgolangpublic/pkg/cloudutils/exoscaleutils/exoscalegeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/cloudutils/exoscaleutils/exoscalenativeclient"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datetime/durationparser"
@@ -19,9 +20,11 @@ func NewCreateRecordWithPublicIp() *cobra.Command {
 		Use:   "create-record-with-public-ip",
 		Short: short,
 		Long: short + `
-		
 To create or update the record "dynamic.example.com" use:
-	` + os.Args[0] + ` cloud exoscale exoscale dns create-record-with-public-ip --domain="example.com" --record="dynamic"`,
+	` + os.Args[0] + ` cloud exoscale exoscale dns create-record-with-public-ip --domain="example.com" --record="dynamic"
+
+Credentials are taken from env vars '` + exoscalegeneric.ENV_VAR_EXOSCALE_API_KEY + `' and '` + exoscalegeneric.ENV_VAR_EXOSCALE_API_SECRET + `'
+`,
 		Run: func(cmd *cobra.Command, args []string) {
 			ctx := contextutils.GetVerbosityContextByCobraCmd(cmd)
 

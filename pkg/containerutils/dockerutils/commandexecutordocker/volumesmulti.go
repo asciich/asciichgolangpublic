@@ -38,7 +38,7 @@ func (c *CommandExecutorDocker) BackupVolumes(ctx context.Context, volumeNames [
 
 	// Referencing a non-existing volume would silently create an empty one.
 	// Fail early and name all missing volumes at once.
-	existingVolumes, err := c.ListVolumes(ctx)
+	existingVolumes, err := c.ListVolumeNames(ctx)
 	if err != nil {
 		return err
 	}

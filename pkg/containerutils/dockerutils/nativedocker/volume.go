@@ -52,7 +52,7 @@ func (d *Docker) BackupVolume(ctx context.Context, volumeName string, archivePat
 
 	// Referencing a non-existing volume in a mount would silently create an empty one.
 	// Fail early instead of backing up an empty, freshly created volume.
-	volumes, err := d.ListVolumes(ctx)
+	volumes, err := d.ListVolumeNames(ctx)
 	if err != nil {
 		return err
 	}
@@ -151,8 +151,8 @@ func (d *Docker) RestoreVolume(ctx context.Context, volumeName string, archivePa
 	return nil
 }
 
-// ListVolumes returns the names of all docker volumes in alphabetical order.
-func (d *Docker) ListVolumes(ctx context.Context) ([]string, error) {
+// ListVolumeNames returns the names of all docker volumes in alphabetical order.
+func (d *Docker) ListVolumeNames(ctx context.Context) ([]string, error) {
 	cli, err := client.New(client.FromEnv)
 	if err != nil {
 		return nil, tracederrors.TracedErrorf("unable to create docker client: %w", err)
@@ -187,7 +187,7 @@ func (d *Docker) ListVolumeFileNames(ctx context.Context, volumeName string) ([]
 	logging.LogInfoByCtxf(ctx, "List files in docker volume '%s' started.", volumeName)
 
 	// Fail early with a clear error instead of listing an empty, freshly created volume.
-	volumes, err := d.ListVolumes(ctx)
+	volumes, err := d.ListVolumeNames(ctx)
 	if err != nil {
 		return nil, err
 	}

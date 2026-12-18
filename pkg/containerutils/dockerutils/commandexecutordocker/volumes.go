@@ -47,7 +47,7 @@ func (c *CommandExecutorDocker) BackupVolume(ctx context.Context, volumeName str
 
 	// Referencing a non-existing volume would silently create an empty one.
 	// Fail early instead of backing up an empty, freshly created volume.
-	volumes, err := c.ListVolumes(ctx)
+	volumes, err := c.ListVolumeNames(ctx)
 	if err != nil {
 		return err
 	}
@@ -134,8 +134,8 @@ func (c *CommandExecutorDocker) RestoreVolume(ctx context.Context, volumeName st
 	return nil
 }
 
-// ListVolumes returns the names of all docker volumes in alphabetical order.
-func (c *CommandExecutorDocker) ListVolumes(ctx context.Context) ([]string, error) {
+// ListVolumeNames returns the names of all docker volumes in alphabetical order.
+func (c *CommandExecutorDocker) ListVolumeNames(ctx context.Context) ([]string, error) {
 	executor, err := c.GetCommandExecutor()
 	if err != nil {
 		return nil, err
@@ -180,7 +180,7 @@ func (c *CommandExecutorDocker) ListVolumeFileNames(ctx context.Context, volumeN
 	}
 
 	// Fail early with a clear error instead of listing an empty, freshly created volume.
-	volumes, err := c.ListVolumes(ctx)
+	volumes, err := c.ListVolumeNames(ctx)
 	if err != nil {
 		return nil, err
 	}
