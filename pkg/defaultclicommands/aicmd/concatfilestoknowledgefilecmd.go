@@ -23,12 +23,17 @@ Every path is either a file or a directory.
 Directories are searched recursively for files.
 The result is written to stdout, so it can be redirected to a file or piped to the clipboard.
 
+The reverse operation is 'extract-knowledge-file-to-files'. It writes all files of a knowledge file back to the paths stored in it.
+
 Usage:
     ` + os.Args[0] + ` ai concat-files-to-knowledge-file <path>...
 
 Usage example:
     ` + os.Args[0] + ` ai concat-files-to-knowledge-file a.txt b.txt
-    ` + os.Args[0] + ` ai concat-files-to-knowledge-file cmd pkg/aiutils > knowledge.txt`,
+    ` + os.Args[0] + ` ai concat-files-to-knowledge-file cmd pkg/aiutils > knowledge.txt
+
+Restore the files again:
+    ` + os.Args[0] + ` ai extract-knowledge-file-to-files knowledge.txt`,
 		Run: func(cmd *cobra.Command, args []string) {
 			ctx := contextutils.GetVerbosityContextByCobraCmd(cmd)
 

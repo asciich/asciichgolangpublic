@@ -1,6 +1,8 @@
 package aicmd
 
 import (
+	"os"
+
 	"github.com/spf13/cobra"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/aicmd/aidercmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/aicmd/copilotcmd"
@@ -8,7 +10,6 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/aicmd/openhandscmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/aicmd/openwebuicmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/aicmd/vectordatabasecmd"
-	"os"
 )
 
 func NewAICmd() *cobra.Command {
@@ -25,6 +26,7 @@ Usage:
 
 	cmd.AddCommand(
 		NewConcatFilesToKnowledgeFileCmd(),
+		NewExtractKnowledgeFileToFilesCmd(),
 
 		aidercmd.NewAiderCmd(),
 		copilotcmd.NewCopilotCmd(),
