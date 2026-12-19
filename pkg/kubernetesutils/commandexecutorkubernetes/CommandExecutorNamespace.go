@@ -1488,7 +1488,13 @@ func (c *CommandExecutorNamespace) WaitUntilPodReady(ctx context.Context, podNam
 		logging.LogInfoByCtxf(ctx, "Pod '%s/%s' is in phase '%s', waiting...", namespaceName, podName, podPhase)
 
 		delay := time.Second * 3
-		time.Sleep(delay)
+		timer := time.NewTimer(delay)
+		select {
+		case <-timeoutCtx.Done():
+			timer.Stop()
+			return tracederrors.TracedErrorf("Timeout waiting for pod '%s/%s' to be ready: %w", namespaceName, podName, timeoutCtx.Err())
+		case <-timer.C:
+		}
 	}
 
 	logging.LogInfoByCtxf(ctx, "Wait until pod '%s/%s' is ready finished.", namespaceName, podName)

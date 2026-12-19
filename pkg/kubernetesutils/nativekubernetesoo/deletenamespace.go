@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 	"k8s.io/apimachinery/pkg/api/errors"
@@ -122,7 +123,9 @@ func (n *NativeKubernetesCluster) WaitUntilFluxInstanceDeleted(ctx context.Conte
 		waitTime := time.Second * 1
 		elapsed := time.Since(tStart)
 		logging.LogInfoByCtxf(ctx, "Wait another %s until the FluxInstance '%s' in namespace '%s' is deleted (%s/%s).", waitTime, fluxInstanceName, namespaceName, elapsed, timeout)
-		time.Sleep(waitTime)
+		if err := datetime.WaitOrContextDone(ctx, waitTime); err != nil {
+			return tracederrors.TracedErrorf("Wait until FluxInstance '%s' in namespace '%s' deleted failed: %w", fluxInstanceName, namespaceName, err)
+		}
 	}
 
 	logging.LogInfoByCtxf(ctx, "Wait for FluxInstance '%s' in namespace '%s' to be deleted finished.", fluxInstanceName, namespaceName)
