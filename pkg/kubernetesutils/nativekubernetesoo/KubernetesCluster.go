@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandoutput"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kubeconfigutils"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kubernetesgeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kubernetesinterfaces"
@@ -284,7 +285,9 @@ func (n *NativeKubernetesCluster) WaitUntilNamespaceDeleted(ctx context.Context,
 			waitTime := time.Second * 1
 			elapsed := time.Since(tStart)
 			logging.LogInfoByCtxf(ctx, "Wait another %s until the kubernetes namespace '%s' is deleted (%s/%s).", waitTime, namepaceName, elapsed, timeout)
-			time.Sleep(waitTime)
+			if err := datetime.WaitOrContextDone(ctx, waitTime); err != nil {
+				return tracederrors.TracedErrorf("Wait until namespace '%s' deleted failed: %w", namepaceName, err)
+			}
 		} else {
 			break
 		}
@@ -323,7 +326,9 @@ func (n *NativeKubernetesCluster) WaitUntilNamespaceCreated(ctx context.Context,
 			waitTime := time.Second * 1
 			elapsed := time.Since(tStart)
 			logging.LogInfoByCtxf(ctx, "Wait another %s until the kubernetes namespace '%s' is created (%s/%s).", waitTime, namepaceName, elapsed, timeout)
-			time.Sleep(waitTime)
+			if err := datetime.WaitOrContextDone(ctx, waitTime); err != nil {
+				return tracederrors.TracedErrorf("Wait until namespace '%s' created failed: %w", namepaceName, err)
+			}
 		}
 	}
 

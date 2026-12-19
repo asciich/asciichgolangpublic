@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/netutils"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
@@ -73,7 +74,9 @@ func (t *TestSshServer) StartSshServerInBackground(ctx context.Context) error {
 		}
 
 		logging.LogInfoByCtx(ctx, "Wait until TestSshServer port is open")
-		time.Sleep(time.Millisecond * 300)
+		if err := datetime.WaitOrContextDone(ctx, time.Millisecond*300); err != nil {
+			return tracederrors.TracedErrorf("Wait until TestSshServer port is open failed: %w", err)
+		}
 	}
 
 	if !isOpen {
@@ -157,7 +160,9 @@ func (t *TestSshServer) WaitUntilPortUnused(ctx context.Context) error {
 
 		waitDuration := time.Millisecond * 100
 		logging.LogInfoByCtxf(ctx, "Port '%d' is not free to listen on '%s', wait another '%s' (%d/%d).", t.Port, hostname, waitDuration, i+1, nRetry)
-		time.Sleep(waitDuration)
+		if err := datetime.WaitOrContextDone(ctx, waitDuration); err != nil {
+			return tracederrors.TracedErrorf("Wait until port '%d' on '%s' is unused failed: %w", t.Port, hostname, err)
+		}
 	}
 
 	if !isOpen {

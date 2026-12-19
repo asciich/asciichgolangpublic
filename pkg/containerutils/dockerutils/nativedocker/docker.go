@@ -24,6 +24,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockergeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockerinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockeroptions"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/environmentvariables"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/netutils"
@@ -516,7 +517,9 @@ func WaitUntilExecFinished(ctx context.Context, execId string) (int, error) {
 		if inspect.Running {
 			delay := time.Millisecond * 100
 			logging.LogInfoByCtxf(ctx, "Exec '%s' is still running in docker container as PID=%d. Wait anoter '%s' (%d/%d).", execId, inspect.PID, delay, i+1, maxTries)
-			time.Sleep(delay)
+			if err := datetime.WaitOrContextDone(ctx, delay); err != nil {
+				return 0, tracederrors.TracedErrorf("Wait until exec '%s' finished failed: %w", execId, err)
+			}
 			continue
 		}
 

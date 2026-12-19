@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/parameteroptions"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
@@ -64,7 +65,9 @@ func (n *NativeHost) EnableTimeDateCtlNtp(ctx context.Context) (err error) {
 		}
 
 		logging.LogInfoByCtxf(ctx, "Wait '%v' for timedatectl NTP on '%s' to synchronize.", delay, hostDescription)
-		time.Sleep(delay)
+		if err := datetime.WaitOrContextDone(ctx, delay); err != nil {
+			return tracederrors.TracedErrorf("Wait for timedatectl NTP on '%s' to synchronize failed: %w", hostDescription, err)
+		}
 	}
 
 	logging.LogInfoByCtxf(ctx, "Enable timedatectl NTP on '%s' finished.", hostDescription)

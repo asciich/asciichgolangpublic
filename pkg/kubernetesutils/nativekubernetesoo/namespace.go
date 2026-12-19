@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kubernetesgeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kubernetesinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kubernetesparameteroptions"
@@ -1004,7 +1005,13 @@ func (n *NativeNamespace) WaitUntilAllPodsInNamespaceAreRunning(ctx context.Cont
 
 		delay := time.Second * 3
 		logging.LogInfoByCtxf(ctx, "Wait '%s' before checking again if all pods in namespace '%s are running.'", delay, namspaceName)
-		time.Sleep(delay)
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return tracederrors.TracedErrorf("Wait until all pods in namespace '%s' are running failed: %w", namspaceName, ctx.Err())
+		case <-timer.C:
+		}
 	}
 
 	logging.LogInfoByCtxf(ctx, "Wait until all pods in namespace '%s' are running finished. There are now '%d' pods running.", namspaceName, nPods)
@@ -1056,7 +1063,13 @@ func (n *NativeNamespace) WaitUntilPodReady(ctx context.Context, podName string,
 		}
 
 		logging.LogInfoByCtxf(timeoutCtx, "Wait '%s' before checking again if pod '%s/%s' is ready.", delay, namespaceName, podName)
-		time.Sleep(delay)
+		timer := time.NewTimer(delay)
+		select {
+		case <-timeoutCtx.Done():
+			timer.Stop()
+			return tracederrors.TracedErrorf("Timeout waiting for pod '%s/%s' to be ready: %w", namespaceName, podName, timeoutCtx.Err())
+		case <-timer.C:
+		}
 	}
 
 	logging.LogInfoByCtxf(ctx, "Wait until pod '%s/%s' is ready finished.", namespaceName, podName)
@@ -1140,8 +1153,11 @@ func (n *NativeNamespace) StartPortForwarding(ctx context.Context, podName strin
 		}
 	}()
 
-	// Wait a moment for port-forwarding to establish
-	time.Sleep(2 * time.Second)
+	// Wait until port-forwarding is established.
+	if err := datetime.WaitOrContextDone(ctx, 2*time.Second); err != nil {
+		cancel()
+		return nil, tracederrors.TracedErrorf("Failed to wait for port-forwarding of pod '%s/%s:%d' to establish: %w", namespaceName, podName, podPort, err)
+	}
 
 	logging.LogInfoByCtxf(ctx, "Port forwarding started for pod '%s/%s:%d' -> localhost:%d", namespaceName, podName, podPort, localPort)
 
