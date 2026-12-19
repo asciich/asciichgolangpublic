@@ -16,6 +16,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandoutput"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockergeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockeroptions"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/environmentvariables"
 	"github.com/asciich/asciichgolangpublic/pkg/ioutils"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -183,7 +184,9 @@ func (c *Container) WaitUntilRemoved(ctx context.Context) error {
 
 			duration := time.Millisecond * 500
 			logging.LogInfoByCtxf(ctx, "Container '%s' still present on host '%s'. Waiting another %v (%d/%d)", name, hostDescription, duration, i+1, maxTries)
-			time.Sleep(duration)
+			if err := datetime.WaitOrContextDone(ctx, duration); err != nil {
+				return tracederrors.TracedErrorf("Wait until container '%s' on '%s' is removed failed: %w", name, hostDescription, err)
+			}
 			continue
 		} else {
 			logging.LogInfoByCtxf(ctx, "Container '%s' is now absent on '%s'.", name, hostDescription)
@@ -272,7 +275,9 @@ func getExecExitCode(ctx context.Context, cli *client.Client, execId string, con
 		}
 
 		if inspect.ID == "" || inspect.ContainerID == "" {
-			time.Sleep(time.Millisecond * 100)
+			if err := datetime.WaitOrContextDone(ctx, time.Millisecond*100); err != nil {
+				return -1, tracederrors.TracedErrorf("Retry wait for exec id='%s' in container '%s' failed: %w", execId, containerName, err)
+			}
 			continue
 		}
 
@@ -864,8 +869,10 @@ func (c *Container) WaitUntilFinished(ctx context.Context, timeout time.Duration
 			return nil
 		}
 
-		// Wait a bit before checking again
-		time.Sleep(time.Millisecond * 100)
+		// Wait a bit before checking again.
+		if err := datetime.WaitOrContextDone(ctx, time.Millisecond*100); err != nil {
+			return tracederrors.TracedErrorf("Wait until container '%s' finished failed: %w", name, err)
+		}
 	}
 
 	return tracederrors.TracedErrorf("Container '%s' did not finish within timeout %v", name, timeout)

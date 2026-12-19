@@ -13,6 +13,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandoutput"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefilesoo"
@@ -330,7 +331,9 @@ func (n *NativeHost) WaitUntilPingable(verbose bool) (err error) {
 			)
 		}
 
-		time.Sleep(delayBetweenPings)
+		if err := datetime.WaitOrContextDone(contextutils.WithSilent(context.Background()), delayBetweenPings); err != nil {
+			return tracederrors.TracedErrorf("Wait for host '%s' to get pingable failed: %w", hostname, err)
+		}
 	}
 }
 

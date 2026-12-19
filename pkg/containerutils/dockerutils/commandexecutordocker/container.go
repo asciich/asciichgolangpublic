@@ -17,6 +17,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/stringsutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/parameteroptions"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
@@ -135,7 +136,9 @@ func (c *CommandExecutorDockerContainer) GetContainerStateStatus(ctx context.Con
 		if status == "" {
 			retryDelay := time.Millisecond * 100 * time.Duration(i+1)
 			logging.LogInfoByCtxf(ctx, "Empty .State.Status for docker container '%s' received. This indicates a race condition during startup. Retry in %v.", containerName, retryDelay)
-			time.Sleep(retryDelay)
+			if err := datetime.WaitOrContextDone(ctx, retryDelay); err != nil {
+				return "", tracederrors.TracedErrorf("Retry wait for status of docker container '%s' failed: %w", containerName, err)
+			}
 			continue
 		}
 
@@ -212,7 +215,9 @@ func (c *CommandExecutorDockerContainer) Kill(ctx context.Context) (err error) {
 			sleepDuration,
 			containerName,
 		)
-		time.Sleep(sleepDuration)
+		if err := datetime.WaitOrContextDone(ctx, sleepDuration); err != nil {
+			return tracederrors.TracedErrorf("Wait until delete of docker container '%s' is settled failed: %w", containerName, err)
+		}
 
 		logging.LogChangedByCtxf(ctx, "Killed container '%s'", containerName)
 	} else {
@@ -693,8 +698,10 @@ func (c *CommandExecutorDockerContainer) WaitUntilFinished(ctx context.Context, 
 			return nil
 		}
 
-		// Wait a bit before checking again
-		time.Sleep(time.Millisecond * 100)
+		// Wait a bit before checking again.
+		if err := datetime.WaitOrContextDone(ctx, time.Millisecond*100); err != nil {
+			return tracederrors.TracedErrorf("Wait until container '%s' finished failed: %w", name, err)
+		}
 	}
 
 	return tracederrors.TracedErrorf("Container '%s' did not finish within timeout %v", name, timeout)
