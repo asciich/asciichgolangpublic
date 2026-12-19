@@ -1070,6 +1070,63 @@ When asking for checking the repo consistency:
     grep -rn "time\.Sleep(" --include=*.go . | grep -v "_test.go"
     ```
 
+## Interactive chat: multi-file output
+
+This section applies when an agent runs in an **interactive chat without direct file access** (e.g. a web chat, where the user copies the answer into the local file system). If the agent can edit files itself (e.g. with the `file_editor`), edit the files directly, see [Editing files](#editing-files).
+
+- If a request creates or changes **two or more files**, return **all of them in one single knowledge file**. The user restores them with one copy and paste and one command, instead of copying every file by hand.
+- The knowledge file uses the format of [`ConcatFilesToKnowledgeFile`](./pkg/aiutils/README.md). It is read by [`ExtractKnowledgeFileToFiles`](./pkg/aiutils/README.md), which is also available as the CLI command `ai extract-knowledge-file-to-files`. For the complete format see [aiutils.spec.md](./pkg/aiutils/aiutils.spec.md).
+- A request for a single file is answered with a normal code block. A knowledge file is not needed there.
+
+### Rules for the knowledge file
+
+- Put the knowledge file into **one** code block, so the copy button of the chat copies exactly the knowledge file.
+    - The code block contains **only** blocks. No explanations, headings or comments between or around the blocks. Text outside of a block makes the extraction fail.
+    - Use a code fence which is longer than every fence inside the files (e.g. four backticks if a file contains triple backticks), so Markdown files do not break the code block.
+- Every file is one block:
+    ```
+    ----------
+    path: <path>
+    date: <current date and time as RFC 3339>
+    ----- <path> start -----
+    <content>
+    ----- <path> end -----
+    ```
+- `<path>`:
+    - Relative to the repository root. The command is always run from the repository root.
+    - No absolute paths and no `..`. The extraction uses the path exactly as written and overwrites existing files.
+    - The same path in the `path:`, `start` and `end` line.
+    - Every path appears only once.
+- `<content>`:
+    - Always the **complete** new content of the file. Never a diff, a snippet or placeholders like `// ... rest unchanged`.
+    - Unchanged files are not included.
+    - Keep the indentation (tabs in Go files) and the line endings (`\n`) exactly.
+    - Every file ends with a newline. Files without a trailing newline can not be represented.
+    - Do not write a line which is exactly the `end` line of its own block (`----- <path> end -----`) into the content.
+- Files can **not** be deleted, renamed, or have their permissions set with a knowledge file. List such operations as shell commands after the code block (e.g. `git rm old.go`, `git mv a.go b.go`, `chmod +x script.sh`).
+
+### Structure of the answer
+
+1. One short sentence of what is done, and a list of the files with one line per file (created or changed).
+2. The knowledge file as one code block.
+3. The command to restore the files, in a separate code block. Use the clipboard variant of your system, or a file:
+    ```bash
+    wl-paste | asciichgolangpublic ai extract-knowledge-file-to-files
+    ```
+    ```bash
+    asciichgolangpublic ai extract-knowledge-file-to-files knowledge.txt
+    ```
+4. Shell commands for deletions, renames and permissions, if needed.
+5. The checks to run afterwards (e.g. `git diff`, `go build ./...`, `go vet ./...`).
+
+### Checking the answer before sending
+
+- Every path appears once, in all three lines of the block.
+- No file is shortened or replaced by a placeholder.
+- The code block contains no text outside of blocks.
+- No file contains its own `end` line.
+
+
 ## Working method for agents
 
 - If a spec leaves a design choice open, **decide, write the decision in one sentence in the final summary, and continue**. Do not re-evaluate options you have already decided.
