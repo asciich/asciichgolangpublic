@@ -12,6 +12,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/spf13/cobra"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitlabutils"
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitlabutils/gitlaboptions"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -213,7 +214,10 @@ func cliExposeMetrics(ctx context.Context, url string, port int, group string) {
 
 			error_in_last_loop.Set(float64(error_counter))
 
-			time.Sleep(10 * time.Second)
+			if err := datetime.WaitOrContextDone(ctx, 10*time.Second); err != nil {
+				logging.LogInfoByCtxf(ctx, "Metrics collection loop stopped because the context is done: %s", err)
+				return
+			}
 		}
 	}()
 

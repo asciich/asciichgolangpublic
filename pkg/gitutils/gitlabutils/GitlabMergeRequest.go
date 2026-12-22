@@ -5,6 +5,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 	gitlab "gitlab.com/gitlab-org/api/client-go"
@@ -528,7 +529,9 @@ func (g *GitlabMergeRequest) WaitUntilDetailedMergeStatusIsNotChecking(ctx conte
 		if mergeStatus == "checking" {
 			logging.LogInfoByCtxf(ctx, "Waiting for merge request %s to finish status 'checking'.", mergeRequestUrl)
 
-			time.Sleep(200 * time.Millisecond)
+			if err := datetime.WaitOrContextDone(ctx, 200*time.Millisecond); err != nil {
+				return tracederrors.TracedErrorf("Wait for merge request %s to finish status 'checking' failed: %w", mergeRequestUrl, err)
+			}
 			continue
 		}
 

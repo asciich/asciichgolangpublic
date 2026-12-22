@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 	"tailscale.com/ipn/ipnstate"
@@ -101,7 +102,9 @@ func WaitUntilRunning(ctx context.Context, srv *tsnet.Server, timeout time.Durat
 
 		delay := time.Millisecond * 500
 		logging.LogInfoByCtxf(ctx, "Tailscale client is not yet connected. Going to retry in '%s'.", delay)
-		time.Sleep(delay)
+		if err := datetime.WaitOrContextDone(ctx, delay); err != nil {
+			return tracederrors.TracedErrorf("Wait for tailscale client to be connected failed: %w", err)
+		}
 	}
 
 	if isConnected {

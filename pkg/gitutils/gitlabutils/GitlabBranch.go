@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitlabutils/gitlaboptions"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -204,7 +205,9 @@ func (g *GitlabBranch) Delete(ctx context.Context, options *gitlaboptions.Gitlab
 
 				exists = slices.Contains(branchNames, branchName)
 				if exists {
-					time.Sleep(1000 * time.Millisecond)
+					if err := datetime.WaitOrContextDone(ctx, 1000*time.Millisecond); err != nil {
+						return tracederrors.TracedErrorf("Wait for branch '%s' to be deleted in %s failed: %w", branchName, projectUrl, err)
+					}
 					logging.LogInfoByCtxf(ctx, "Wait for branch '%s' to be deleted in %s .", branchName, projectUrl)
 				} else {
 					break
