@@ -13,6 +13,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandoutput"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/commandexecutorfileoo"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
@@ -363,14 +364,14 @@ func (h *CommandExecutorHost) IsFtpPortOpen(verbose bool) (isOpen bool, err erro
 	return isOpen, nil
 }
 
-func (h *CommandExecutorHost) IsPingable(verbose bool) (isPingable bool, err error) {
+func (h *CommandExecutorHost) IsPingable(ctx context.Context, verbose bool) (isPingable bool, err error) {
 	hostname, err := h.GetHostName()
 	if err != nil {
 		return false, err
 	}
 
 	stdout, err := commandexecutorbashoo.Bash().RunCommandAndGetStdoutAsString(
-		contextutils.GetVerbosityContextByBool(verbose),
+		contextutils.WithVerbosityContextByBool(ctx, verbose),
 		&parameteroptions.RunCommandOptions{
 			Command: []string{"bash", "-c", fmt.Sprintf("ping -c 1 '%s' &>/dev/null && echo yes || echo no", hostname)},
 		},
@@ -469,7 +470,7 @@ func (h *CommandExecutorHost) SetComment(comment string) (err error) {
 	return nil
 }
 
-func (h *CommandExecutorHost) WaitUntilPingable(verbose bool) (err error) {
+func (h *CommandExecutorHost) WaitUntilPingable(ctx context.Context, verbose bool) (err error) {
 	hostname, err := h.GetHostName()
 	if err != nil {
 		return err
@@ -480,7 +481,7 @@ func (h *CommandExecutorHost) WaitUntilPingable(verbose bool) (err error) {
 	delayBetweenPings := 2 * time.Second
 
 	for {
-		isPingable, err := h.IsPingable(verbose)
+		isPingable, err := h.IsPingable(ctx, verbose)
 		if err != nil {
 			return err
 		}
@@ -489,7 +490,7 @@ func (h *CommandExecutorHost) WaitUntilPingable(verbose bool) (err error) {
 
 		if isPingable {
 			if verbose {
-				logging.LogGoodf("Host '%s' is pingable after '%v'", hostname, elapsedTime)
+				logging.LogGoodByCtxf(ctx, "Host '%s' is pingable after '%v'", hostname, elapsedTime)
 			}
 			return nil
 		}
@@ -503,13 +504,18 @@ func (h *CommandExecutorHost) WaitUntilPingable(verbose bool) (err error) {
 		}
 
 		if verbose {
-			logging.LogInfof(
+			logging.LogInfoByCtxf(
+				ctx,
 				"Wait '%v' for host '%s' to get reachable by ping. Total '%v' left, elapsed time so far: '%v'.",
 				delayBetweenPings,
 				hostname,
 				timeout-elapsedTime,
 				elapsedTime,
 			)
+		}
+
+		if err := datetime.WaitOrContextDone(ctx, delayBetweenPings); err != nil {
+			return tracederrors.TracedErrorf("Wait for host '%s' to get pingable failed: %w", hostname, err)
 		}
 	}
 }
