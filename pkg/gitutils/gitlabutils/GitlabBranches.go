@@ -7,6 +7,7 @@ import (
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/slicesutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitlabutils/gitlaboptions"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
@@ -179,7 +180,9 @@ func (g *GitlabBranches) DeleteAllBranchesExceptDefaultBranch(ctx context.Contex
 
 		if branchNotDeletedYetFound {
 			logging.LogInfoByCtxf(ctx, "Wait for all non default branches to be deleted.")
-			time.Sleep(1 * time.Second)
+			if err := datetime.WaitOrContextDone(ctx, 1*time.Second); err != nil {
+				return tracederrors.TracedErrorf("Wait for all non default branches to be deleted failed: %w", err)
+			}
 		} else {
 			break
 		}

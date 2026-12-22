@@ -14,6 +14,7 @@ import (
 
 	"github.com/asciich/asciichgolangpublic/pkg/archiveutils/tarutils"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/httputils/httpgeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/httputils/httputilsinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -329,7 +330,9 @@ func (t *TestWebServer) StartInBackground(ctx context.Context) (err error) {
 	}()
 
 	// give webserver time to start in the background
-	time.Sleep(time.Millisecond * 200)
+	if err := datetime.WaitOrContextDone(ctx, time.Millisecond*200); err != nil {
+		return tracederrors.TracedErrorf("Wait until testWebServer port '%d' is opened failed: %w", port, err)
+	}
 
 	isAvailable, err := netutils.IsTcpPortAvailableForListening(contextutils.WithSilent(ctx), port)
 	if err != nil {

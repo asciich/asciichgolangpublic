@@ -14,6 +14,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/slicesutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/stringsutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/tempfilesoo"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/parameteroptions"
@@ -442,7 +443,9 @@ func (t *TmuxWindow) WaitUntilOutputMatchesRegex(ctx context.Context, regex stri
 
 		retryDelay := time.Millisecond * 100
 		logging.LogInfoByCtxf(ctx, "Tmux output of '%s:%s' does not match regex '%s'. Going to retry in '%s'", sessionName, windowName, regex, retryDelay)
-		time.Sleep(retryDelay)
+		if err := datetime.WaitOrContextDone(ctx, retryDelay); err != nil {
+			return tracederrors.TracedErrorf("Wait until output of tmux window '%s:%s' matches regex '%s' failed: %w", sessionName, windowName, regex, err)
+		}
 	}
 
 	logging.LogInfoByCtxf(ctx, "Tmux terminal output of '%s:%s' now matches regex '%s'.", sessionName, windowName, regex)
@@ -604,7 +607,9 @@ func (t *TmuxWindow) RunCommand(ctx context.Context, runCommandOptions *paramete
 		waitTime := time.Millisecond * 200
 		logging.LogInfoByCtxf(ctx, "Wait another '%v' until command is finished.", waitTime)
 
-		time.Sleep(waitTime)
+		if err := datetime.WaitOrContextDone(ctx, waitTime); err != nil {
+			return nil, tracederrors.TracedErrorf("Wait until command in tmux window '%s:%s' is finished failed: %w", sessionName, windowName, err)
+		}
 	}
 
 	// stop output capture
@@ -771,7 +776,9 @@ func (t *TmuxWindow) WaitUntilCliPromptReady(ctx context.Context) (err error) {
 			nTries,
 		)
 
-		time.Sleep(delayTime)
+		if err := datetime.WaitOrContextDone(ctx, delayTime); err != nil {
+			return tracederrors.TracedErrorf("Wait until tmux window '%s' in session '%s' becomes ready failed: %w", windowName, sessionName, err)
+		}
 	}
 
 	return tracederrors.TracedErrorf(

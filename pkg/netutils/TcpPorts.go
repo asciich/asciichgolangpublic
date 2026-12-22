@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -88,7 +89,9 @@ func WaitTcpPortOpen(ctx context.Context, hostnameOrIp string, port int, maxWait
 			logging.LogInfoByCtxf(ctx, "Wait another '%v' for TCP port '%d' open on '%s'.", wait, port, hostnameOrIp)
 
 		}
-		time.Sleep(wait)
+		if err := datetime.WaitOrContextDone(ctx, wait); err != nil {
+			return tracederrors.TracedErrorf("Wait for TCP port '%d' on '%s' open failed: %w", port, hostnameOrIp, err)
+		}
 		counter += 1
 	}
 
@@ -146,7 +149,9 @@ func WaitPortAvailableForListening(ctx context.Context, port int) error {
 			break
 		}
 
-		time.Sleep(time.Millisecond * 50)
+		if err := datetime.WaitOrContextDone(ctx, time.Millisecond*50); err != nil {
+			return tracederrors.TracedErrorf("Wait for port %d available for listening failed: %w", port, err)
+		}
 	}
 
 	logging.LogInfoByCtxf(ctx, "Wait for port '%d' available for listening finished. The port is availabe for listening.", port)

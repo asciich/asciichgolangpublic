@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/kubernetesinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/kubernetesutils/nativekubernetesoo"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -122,7 +123,9 @@ func (f *FluxDeployment) WaitUntilGitRepositoryDeleted(ctx context.Context, name
 
 		if exists {
 			logging.LogInfoByCtxf(ctx, "Wait for Flux GitRepository '%s' in namespace '%s' to be deleted.", name, namespaceName)
-			time.Sleep(time.Second * 1)
+			if err := datetime.WaitOrContextDone(ctx, time.Second*1); err != nil {
+				return tracederrors.TracedErrorf("Wait for Flux GitRepository '%s' in namespace '%s' to be deleted failed: %w", name, namespaceName, err)
+			}
 			continue
 		}
 
@@ -158,7 +161,9 @@ func (f *FluxDeployment) WaitUntilHelmReleaseDeleted(ctx context.Context, name s
 
 		if exists {
 			logging.LogInfoByCtxf(ctx, "Wait for Flux HelmRelease '%s' in namespace '%s' to be deleted.", name, namespaceName)
-			time.Sleep(time.Second * 1)
+			if err := datetime.WaitOrContextDone(ctx, time.Second*1); err != nil {
+				return tracederrors.TracedErrorf("Wait for Flux HelmRelease '%s' in namespace '%s' to be deleted failed: %w", name, namespaceName, err)
+			}
 			continue
 		}
 
@@ -194,7 +199,9 @@ func (f *FluxDeployment) WaitUntilKustomizationDeleted(ctx context.Context, name
 
 		if exists {
 			logging.LogInfoByCtxf(ctx, "Wait for Flux Kustomization '%s' in namespace '%s' to be deleted.", name, namespaceName)
-			time.Sleep(time.Second * 1)
+			if err := datetime.WaitOrContextDone(ctx, time.Second*1); err != nil {
+				return tracederrors.TracedErrorf("Wait for Flux Kustomization '%s' in namespace '%s' to be deleted failed: %w", name, namespaceName, err)
+			}
 			continue
 		}
 

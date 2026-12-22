@@ -12,6 +12,7 @@ import (
 
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/slicesutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/stringsutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitlabutils/gitlaboptions"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
@@ -146,7 +147,9 @@ func (g *GitlabGroup) Delete(ctx context.Context) (err error) {
 
 			if exists {
 				logging.LogInfoByCtxf(ctx, "Wait until delete of gitlab group '%v' is finished (%d/%d).", gid, i+1, maxRetry)
-				time.Sleep(time.Millisecond * 500)
+				if err := datetime.WaitOrContextDone(ctx, time.Millisecond*500); err != nil {
+					return tracederrors.TracedErrorf("Wait until delete of gitlab group '%v' is finished failed: %w", gid, err)
+				}
 				continue
 			}
 
