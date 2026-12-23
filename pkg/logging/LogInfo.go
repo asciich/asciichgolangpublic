@@ -84,24 +84,18 @@ func LogInfoByCtxf(ctx context.Context, logmessage string, args ...interface{}) 
 		return
 	}
 
+	formattedMessage := formatMessage(logmessage, args...)
+
 	recorder := getLogRecorderFromCtx(ctx)
-
-	logLinePrefix := contextutils.GetLogLinePrefixFromCtx(ctx)
-	var formattedMessage string
-	if len(args) > 0 {
-		formattedMessage = fmt.Sprintf(logmessage, args...)
-	} else {
-		formattedMessage = logmessage
-	}
-
 	if recorder != nil {
 		recorder.Write([]byte(formattedMessage + "\n"))
 	}
 
+	logLinePrefix := contextutils.GetLogLinePrefixFromCtx(ctx)
 	if logLinePrefix == "" {
-		LogInfof(logmessage, args...)
+		LogInfo(formattedMessage)
 	} else {
-		LogInfoWithLinePrefixf(logmessage, logLinePrefix, args...)
+		LogInfoWithLinePrefix(formattedMessage, logLinePrefix)
 	}
 }
 
@@ -121,10 +115,5 @@ func LogInfoWithLinePrefix(logmessage string, logLinePrefix string) {
 }
 
 func LogInfoWithLinePrefixf(logmessage string, logLinePrefix string, args ...interface{}) {
-	if len(args) > 0 {
-		line := fmt.Sprintf(logmessage, args...)
-		LogInfo(stringsutils.AddLinePrefix(line, logLinePrefix+": "))
-	} else {
-		LogInfo(stringsutils.AddLinePrefix(logmessage, logLinePrefix+": "))
-	}
+	LogInfoWithLinePrefix(formatMessage(logmessage, args...), logLinePrefix)
 }

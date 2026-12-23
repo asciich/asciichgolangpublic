@@ -42,20 +42,14 @@ func LogGoodByCtxf(ctx context.Context, logmessage string, args ...interface{}) 
 		return
 	}
 
+	formattedMessage := formatMessage(logmessage, args...)
+
 	recorder := getLogRecorderFromCtx(ctx)
-
-	var formattedMessage string
-	if len(args) > 0 {
-		formattedMessage = fmt.Sprintf(logmessage, args...)
-	} else {
-		formattedMessage = logmessage
-	}
-
 	if recorder != nil {
 		recorder.Write([]byte(formattedMessage + "\n"))
 	}
 
-	LogGoodf(logmessage, args...)
+	LogGood(formattedMessage)
 }
 
 var overrideFunctionLogGoodByCtx func(ctx context.Context, logmessage string)
@@ -82,7 +76,18 @@ func LogGoodByCtx(ctx context.Context, logmessage string) {
 	LogGood(logmessage)
 }
 
+var overrideFunctionLogGoodf func(logmessage string, args ...interface{})
+
+func OverrideLogGoodf(overrideFunction func(logmessage string, args ...interface{})) {
+	overrideFunctionLogGoodf = overrideFunction
+}
+
 func LogGoodf(logmessage string, args ...interface{}) {
+	if overrideFunctionLogGoodf != nil {
+		overrideFunctionLogGoodf(logmessage, args...)
+		return
+	}
+
 	message := fmt.Sprintf(logmessage, args...)
 	LogGood(message)
 }

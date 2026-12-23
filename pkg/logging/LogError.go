@@ -58,20 +58,14 @@ func LogErrorByCtxf(ctx context.Context, logmessage string, args ...interface{})
 		return
 	}
 
+	formattedMessage := formatMessage(logmessage, args...)
+
 	recorder := getLogRecorderFromCtx(ctx)
-
-	var formattedMessage string
-	if len(args) > 0 {
-		formattedMessage = fmt.Sprintf(logmessage, args...)
-	} else {
-		formattedMessage = logmessage
-	}
-
 	if recorder != nil {
 		recorder.Write([]byte(formattedMessage + "\n"))
 	}
 
-	LogErrorf(logmessage, args...)
+	LogError(formattedMessage)
 }
 
 var overrideFunctionLogErrorByCtx func(ctx context.Context, logmessage string)

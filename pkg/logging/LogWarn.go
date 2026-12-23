@@ -42,7 +42,35 @@ func LogWarnf(logmessage string, args ...interface{}) {
 	LogWarn(message)
 }
 
+var overrideFunctionLogWarnByCtx func(ctx context.Context, logmessage string)
+
+func OverrideLogWarnByCtx(overrideFunction func(ctx context.Context, logmessage string)) {
+	overrideFunctionLogWarnByCtx = overrideFunction
+}
+
+func LogWarnByCtx(ctx context.Context, logmessage string) {
+	if overrideFunctionLogWarnByCtx != nil {
+		overrideFunctionLogWarnByCtx(ctx, logmessage)
+		return
+	}
+
+	if !contextutils.GetVerboseFromContext(ctx) {
+		return
+	}
+
+	recorder := getLogRecorderFromCtx(ctx)
+	if recorder != nil {
+		recorder.Write([]byte(logmessage + "\n"))
+	}
+
+	LogWarn(logmessage)
+}
+
 var overrideFunctionLogWarnByCtxf func(ctx context.Context, logmessage string, args ...interface{})
+
+func OverrideLogWarnByCtxf(overrideFunction func(ctx context.Context, logmessage string, args ...interface{})) {
+	overrideFunctionLogWarnByCtxf = overrideFunction
+}
 
 func LogWarnByCtxf(ctx context.Context, logmessage string, args ...interface{}) {
 	if overrideFunctionLogWarnByCtxf != nil {
@@ -54,18 +82,12 @@ func LogWarnByCtxf(ctx context.Context, logmessage string, args ...interface{}) 
 		return
 	}
 
+	formattedMessage := formatMessage(logmessage, args...)
+
 	recorder := getLogRecorderFromCtx(ctx)
-
-	var formattedMessage string
-	if len(args) > 0 {
-		formattedMessage = fmt.Sprintf(logmessage, args...)
-	} else {
-		formattedMessage = logmessage
-	}
-
 	if recorder != nil {
 		recorder.Write([]byte(formattedMessage + "\n"))
 	}
 
-	LogWarnf(logmessage, args...)
+	LogWarn(formattedMessage)
 }
