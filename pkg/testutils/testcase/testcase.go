@@ -2,9 +2,13 @@ package testcase
 
 import (
 	"context"
+	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorinterfaces"
+	"github.com/asciich/asciichgolangpublic/pkg/httputils/httpoptions"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/testutils/testutilsinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
@@ -14,6 +18,9 @@ type TestCase struct {
 	Name                  string `yaml:"name"`
 	TestType              string `yaml:"test_type"`
 	Command               string `yaml:"command,omitempty"`
+	Url                   string `yaml:"url,omitempty"`
+	Method                string `yaml:"method,omitempty"`
+	AllowedExitCodes      []int  `yaml:"allowed_exit_codes,omitempty"`
 	Description           string `yaml:"description"`
 	Port                  string `yaml:"port,omitempty"`
 	Host                  string `yaml:"host,omitempty"`
@@ -56,6 +63,42 @@ func (t *TestCase) GetCommand() (string, error) {
 	}
 
 	return t.Command, nil
+}
+
+func (t *TestCase) GetUrl() (string, error) {
+	if t.Url == "" {
+		return "", tracederrors.TracedError("url not set")
+	}
+
+	return t.Url, nil
+}
+
+// Returns the upper case HTTP method.
+// If no method is set the default "GET" is returned.
+func (t *TestCase) GetMethod() (string, error) {
+	method := strings.TrimSpace(t.Method)
+
+	if strings.ContainsAny(method, " \t\r\n") {
+		return "", tracederrors.TracedErrorf("Invalid method '%s'", t.Method)
+	}
+
+	return (&httpoptions.RequestOptions{Method: method}).GetMethodOrDefault()
+}
+
+// Returns the HTTP status codes accepted as success.
+// If no allowed status codes are set the default [200] is returned.
+func (t *TestCase) GetAllowedExitCodes() ([]int, error) {
+	if len(t.AllowedExitCodes) == 0 {
+		return []int{http.StatusOK}, nil
+	}
+
+	for _, code := range t.AllowedExitCodes {
+		if code < 100 || code > 599 {
+			return nil, tracederrors.TracedErrorf("Invalid allowed_exit_codes entry '%d'. A HTTP status code between 100 and 599 is expected.", code)
+		}
+	}
+
+	return slices.Clone(t.AllowedExitCodes), nil
 }
 
 func (t *TestCase) GetHost() (string, error) {

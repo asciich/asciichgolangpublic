@@ -27,6 +27,22 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - `command`: The shell command to execute.
 - The test passes if the command exits with code 0.
 
+##### `http_request`
+- Sends a HTTP request and checks the status code of the response.
+- Required fields:
+    - `url`: The URL to request. It is validated using the `urlsutils` package.
+- Optional fields:
+    - `method`: The HTTP method like `get` or `post`. It is case-insensitive. Defaults to `get`.
+    - `allowed_exit_codes`: A list of HTTP status codes which are accepted as success. Every entry must be between 100 and 599. Defaults to `[200]`.
+        - The field is named `allowed_exit_codes` for consistency with the `command` test type. It contains HTTP status codes, not process exit codes.
+- Implementation:
+    - On localhost the `httpnativeclientoo` is used.
+    - Otherwise the `httpcommandexecutorclientoo` is used with the command executor of the test suite (e.g. SSH jumphost). The request is then sent by `curl` on the remote host.
+- The test passes if the request was performed and the status code of the response is in `allowed_exit_codes`.
+- The test fails with a distinct, descriptive error message for each of these cases:
+    - The request could not be performed (e.g. connection refused, DNS or TLS error). The message contains the reason.
+    - The status code is not in `allowed_exit_codes`. The message contains the actual status code and the allowed status codes.
+
 ##### `kind_cluster_exists`
 - Checks whether a kind (Kubernetes IN Docker) cluster exists by name.
 - Required fields:

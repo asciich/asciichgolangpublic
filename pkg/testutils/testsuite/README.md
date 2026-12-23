@@ -32,6 +32,18 @@ test_cases:
     runbook_links: "https://runbooks.example.com/network-tests"
     hints_for_investigation: "Verify network connectivity and DNS resolution."
 
+  # HTTP request test - send a HTTP request and check the status code of the response
+  - name: "Test HTTP request"
+    test_type: http_request
+    url: https://www.google.com
+    method: get                                # Optional: defaults to get
+    allowed_exit_codes:                        # Optional: allowed HTTP status codes, defaults to [200]
+      - 200
+      - 403
+    description: "Check if Google answers with an allowed HTTP status code"
+    runbook_links: "https://runbooks.example.com/http-tests"
+    hints_for_investigation: "Check DNS, firewall rules and the web server."
+
   # Kind cluster exists test - check if a kind cluster exists by name
   - name: "Test kind cluster exists"
     test_type: kind_cluster_exists
@@ -148,21 +160,59 @@ test_cases:
     hints_for_investigation: "Verify the SSH key in the secret matches the authorized_keys on the target host."
 ```
 
+## Supported test types
+
+| `test_type` | Description | Type-specific fields |
+|---|---|---|
+| `command` | Run a shell command (locally, or via SSH if `ssh_*` is configured) | `command` |
+| `http_request` | Send a HTTP request and check that the status code of the response is allowed | `url`, optional `method` (default `get`), optional `allowed_exit_codes` (default `[200]`) |
+| `tcp_port_open` | Check that a TCP port is open on a host | `host`, `port` |
+| `kind_cluster_exists` | Check that a kind cluster exists | `cluster` |
+| `kubernetes_namespace_exists` | Check that a namespace exists | `cluster`, `namespace` |
+| `kubernetes_pod_exists` | Check that a Pod exists | `cluster`, `namespace`, `resource_name` |
+| `kubernetes_replicaset_exists` | Check that a ReplicaSet exists | `cluster`, `namespace`, `resource_name` |
+| `kubernetes_deployment_exists` | Check that a Deployment exists | `cluster`, `namespace`, `resource_name` |
+| `kubernetes_cronjob_exists` | Check that a CronJob exists | `cluster`, `namespace`, `resource_name` |
+| `kubernetes_configmap_exists` | Check that a ConfigMap exists | `cluster`, `namespace`, `resource_name` |
+| `kubernetes_configmap_yamlvalue_equal` | Check that a value at a YAML path inside a ConfigMap key equals the expected value | `cluster`, `namespace`, `resource_name`, `configmap_key`, `yaml_path`, `expected_value` |
+| `kubernetes_secret_exists` | Check that a Secret exists | `cluster`, `namespace`, `resource_name` |
+| `kubernetes_validate_ssh_key_in_secret` | Check that an SSH private key stored in a Secret can authenticate against a target host | `cluster`, `namespace`, `resource_name`, `secret_key`, `target_host`, `target_user`, `target_port` |
+
+### Common fields (all test types)
+
+| Field | Required | Description |
+|---|---|---|
+| `name` | yes | Human-readable name of the test case |
+| `test_type` | yes | One of the test types listed above |
+| `description` | recommended | What the test verifies |
+| `runbook_links` | optional | A single URL or a list of URLs |
+| `hints_for_investigation` | optional | Hints shown when the test fails |
+
+### Suite-level SSH fields (optional)
+
+| Field | Description |
+|---|---|
+| `ssh_host`, `ssh_user` | Target for remote execution |
+| `ssh_port` | SSH port (default: `22`) |
+| `ssh_private_key_file` | Path to the SSH private key file |
+| `ssh_skip_host_validation` | Skip SSH host key validation (for testing only) |
+
 ## Example Tests
 
 The following example test files demonstrate the usage of the testsuite package:
 
-- `Example_TestGoogleReachable_test.go` - TCP port open and command tests
-- `Example_KindClusterExists_test.go` - Kind cluster existence tests
-- `Example_KubernetesNamespaceExists_test.go` - Kubernetes namespace existence tests
-- `Example_KubernetesPodExists_test.go` - Kubernetes pod existence tests
-- `Example_KubernetesReplicaSetExists_test.go` - Kubernetes ReplicaSet existence tests
-- `Example_KubernetesConfigMapExists_test.go` - Kubernetes ConfigMap existence tests
-- `Example_KubernetesConfigMapYamlValueEqual_test.go` - Kubernetes ConfigMap yaml value equality tests
-- `Example_KubernetesSecretExists_test.go` - Kubernetes Secret existence tests
-- `Example_KubernetesDeploymentExists_test.go` - Kubernetes Deployment existence tests
-- `Example_KubernetesCronJobExists_test.go` - Kubernetes CronJob existence tests
-- `Example_KubernetesValidateSshKeyInSecret_test.go` - Kubernetes SSH key validation in Secret tests
+- [`Example_TestGoogleReachable_test.go`](Example_TestGoogleReachable_test.go) - TCP port open and command tests
+- [`Example_HttpRequest_test.go`](Example_HttpRequest_test.go) - HTTP request tests
+- [`Example_KindClusterExists_test.go`](Example_KindClusterExists_test.go) - Kind cluster existence tests
+- [`Example_KubernetesNamespaceExists_test.go`](Example_KubernetesNamespaceExists_test.go) - Kubernetes namespace existence tests
+- [`Example_KubernetesPodExists_test.go`](Example_KubernetesPodExists_test.go) - Kubernetes pod existence tests
+- [`Example_KubernetesReplicaSetExists_test.go`](Example_KubernetesReplicaSetExists_test.go) - Kubernetes ReplicaSet existence tests
+- [`Example_KubernetesConfigMapExists_test.go`](Example_KubernetesConfigMapExists_test.go) - Kubernetes ConfigMap existence tests
+- [`Example_KubernetesConfigMapYamlValueEqual_test.go`](Example_KubernetesConfigMapYamlValueEqual_test.go) - Kubernetes ConfigMap yaml value equality tests
+- [`Example_KubernetesSecretExists_test.go`](Example_KubernetesSecretExists_test.go) - Kubernetes Secret existence tests
+- [`Example_KubernetesDeploymentExists_test.go`](Example_KubernetesDeploymentExists_test.go) - Kubernetes Deployment existence tests
+- [`Example_KubernetesCronJobExists_test.go`](Example_KubernetesCronJobExists_test.go) - Kubernetes CronJob existence tests
+- [`Example_KubernetesValidateSshKeyInSecret_test.go`](Example_KubernetesValidateSshKeyInSecret_test.go) - Kubernetes SSH key validation in Secret tests
 
 Each example test file contains both localhost and SSH jumphost test scenarios.
 
