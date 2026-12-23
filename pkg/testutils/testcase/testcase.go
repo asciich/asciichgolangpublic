@@ -18,6 +18,7 @@ type TestCase struct {
 	Name                  string `yaml:"name"`
 	TestType              string `yaml:"test_type"`
 	Command               string `yaml:"command,omitempty"`
+	Script                string `yaml:"script,omitempty"`
 	Url                   string `yaml:"url,omitempty"`
 	Method                string `yaml:"method,omitempty"`
 	AllowedExitCodes      []int  `yaml:"allowed_exit_codes,omitempty"`
@@ -63,6 +64,36 @@ func (t *TestCase) GetCommand() (string, error) {
 	}
 
 	return t.Command, nil
+}
+
+func (t *TestCase) GetScript() (string, error) {
+	if t.Script == "" {
+		return "", tracederrors.TracedError("script not set")
+	}
+
+	return t.Script, nil
+}
+
+// Returns the bash one-liner (command) or the bash script (script) to run.
+//
+// Exactly one of command and script has to be set. Whitespace only values count as not set.
+func (t *TestCase) GetBashScript() (string, error) {
+	hasCommand := strings.TrimSpace(t.Command) != ""
+	hasScript := strings.TrimSpace(t.Script) != ""
+
+	if hasCommand && hasScript {
+		return "", tracederrors.TracedError("Only one of command and script can be set for a bash test.")
+	}
+
+	if hasScript {
+		return t.Script, nil
+	}
+
+	if hasCommand {
+		return t.Command, nil
+	}
+
+	return "", tracederrors.TracedError("Either command or script has to be set for a bash test.")
 }
 
 func (t *TestCase) GetUrl() (string, error) {

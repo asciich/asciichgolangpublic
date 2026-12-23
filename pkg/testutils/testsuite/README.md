@@ -32,6 +32,26 @@ test_cases:
     runbook_links: "https://runbooks.example.com/network-tests"
     hints_for_investigation: "Verify network connectivity and DNS resolution."
 
+  # Bash test - run a one-liner explicitly in bash (pipes, &&, $(...) and other bash features work)
+  - name: "Test bash one-liner"
+    test_type: bash
+    command: echo hello world | grep -q "hello world"
+    description: "Check that the bash one-liner exits with code 0"
+    runbook_links: "https://runbooks.example.com/bash-tests"
+    hints_for_investigation: "Run the one-liner manually in bash and check the output."
+
+  # Bash test - run a multi line script in bash. Use either 'command' or 'script', not both.
+  - name: "Test bash script"
+    test_type: bash
+    script: |
+      set -euo pipefail
+
+      GREETING="hello"
+      echo "${GREETING} world" | grep -q "hello world"
+    description: "Check that the bash script exits with code 0"
+    runbook_links: "https://runbooks.example.com/bash-tests"
+    hints_for_investigation: "Run the script manually in bash and check the output."
+
   # HTTP request test - send a HTTP request and check the status code of the response
   - name: "Test HTTP request"
     test_type: http_request
@@ -165,6 +185,7 @@ test_cases:
 | `test_type` | Description | Type-specific fields |
 |---|---|---|
 | `command` | Run a shell command (locally, or via SSH if `ssh_*` is configured) | `command` |
+| `bash` | Run a one-liner or a multi line script explicitly in bash (locally, or via SSH if `ssh_*` is configured) | `command` or `script` (exactly one) |
 | `http_request` | Send a HTTP request and check that the status code of the response is allowed | `url`, optional `method` (default `get`), optional `allowed_exit_codes` (default `[200]`) |
 | `tcp_port_open` | Check that a TCP port is open on a host | `host`, `port` |
 | `kind_cluster_exists` | Check that a kind cluster exists | `cluster` |
@@ -202,6 +223,7 @@ test_cases:
 The following example test files demonstrate the usage of the testsuite package:
 
 - [`Example_TestGoogleReachable_test.go`](Example_TestGoogleReachable_test.go) - TCP port open and command tests
+- [`Example_Bash_test.go`](Example_Bash_test.go) - Bash one-liner and script tests
 - [`Example_HttpRequest_test.go`](Example_HttpRequest_test.go) - HTTP request tests
 - [`Example_KindClusterExists_test.go`](Example_KindClusterExists_test.go) - Kind cluster existence tests
 - [`Example_KubernetesNamespaceExists_test.go`](Example_KubernetesNamespaceExists_test.go) - Kubernetes namespace existence tests

@@ -51,6 +51,24 @@ func (t *TestCaseExecutorBase) GetCommand() (string, error) {
 	return testCase.GetCommand()
 }
 
+func (t *TestCaseExecutorBase) GetScript() (string, error) {
+	testCase, err := t.GetDataAsTestCase()
+	if err != nil {
+		return "", err
+	}
+
+	return testCase.GetScript()
+}
+
+func (t *TestCaseExecutorBase) GetBashScript() (string, error) {
+	testCase, err := t.GetDataAsTestCase()
+	if err != nil {
+		return "", err
+	}
+
+	return testCase.GetBashScript()
+}
+
 func (t *TestCaseExecutorBase) GetUrl() (string, error) {
 	testCase, err := t.GetDataAsTestCase()
 	if err != nil {
