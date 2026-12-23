@@ -234,14 +234,14 @@ func (n *NativeHost) InstallBinary(ctx context.Context, installOptions *paramete
 	return installedFile, nil
 }
 
-func (n *NativeHost) IsPingable(verbose bool) (isPingable bool, err error) {
+func (n *NativeHost) IsPingable(ctx context.Context, verbose bool) (isPingable bool, err error) {
 	hostname, err := n.GetHostName()
 	if err != nil {
 		return false, err
 	}
 
 	stdout, err := n.RunCommandAndGetStdoutAsString(
-		contextutils.GetVerbosityContextByBool(verbose),
+		contextutils.WithVerbosityContextByBool(ctx, verbose),
 		&parameteroptions.RunCommandOptions{
 			Command: []string{"bash", "-c", fmt.Sprintf("ping -c 1 '%s' &>/dev/null && echo yes || echo no", hostname)},
 		},
@@ -288,7 +288,7 @@ func (n *NativeHost) IsFtpPortOpen(verbose bool) (isOpen bool, err error) {
 	return isOpen, nil
 }
 
-func (n *NativeHost) WaitUntilPingable(verbose bool) (err error) {
+func (n *NativeHost) WaitUntilPingable(ctx context.Context, verbose bool) (err error) {
 	hostname, err := n.GetHostName()
 	if err != nil {
 		return err
@@ -299,7 +299,7 @@ func (n *NativeHost) WaitUntilPingable(verbose bool) (err error) {
 	delayBetweenPings := 2 * time.Second
 
 	for {
-		isPingable, err := n.IsPingable(verbose)
+		isPingable, err := n.IsPingable(ctx, verbose)
 		if err != nil {
 			return err
 		}
@@ -308,7 +308,7 @@ func (n *NativeHost) WaitUntilPingable(verbose bool) (err error) {
 
 		if isPingable {
 			if verbose {
-				logging.LogGoodf("Host '%s' is pingable after '%v'", hostname, elapsedTime)
+				logging.LogGoodByCtxf(ctx, "Host '%s' is pingable after '%v'", hostname, elapsedTime)
 			}
 			return nil
 		}
@@ -322,7 +322,8 @@ func (n *NativeHost) WaitUntilPingable(verbose bool) (err error) {
 		}
 
 		if verbose {
-			logging.LogInfof(
+			logging.LogInfoByCtxf(
+				ctx,
 				"Wait '%v' for host '%s' to get reachable by ping. Total '%v' left, elapsed time so far: '%v'.",
 				delayBetweenPings,
 				hostname,
@@ -331,7 +332,7 @@ func (n *NativeHost) WaitUntilPingable(verbose bool) (err error) {
 			)
 		}
 
-		if err := datetime.WaitOrContextDone(contextutils.WithSilent(context.Background()), delayBetweenPings); err != nil {
+		if err := datetime.WaitOrContextDone(ctx, delayBetweenPings); err != nil {
 			return tracederrors.TracedErrorf("Wait for host '%s' to get pingable failed: %w", hostname, err)
 		}
 	}

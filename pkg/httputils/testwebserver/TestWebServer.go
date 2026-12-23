@@ -13,8 +13,6 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/archiveutils/tarutils"
-	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
-	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/httputils/httpgeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/httputils/httputilsinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -329,17 +327,9 @@ func (t *TestWebServer) StartInBackground(ctx context.Context) (err error) {
 		}
 	}()
 
-	// give webserver time to start in the background
-	if err := datetime.WaitOrContextDone(ctx, time.Millisecond*200); err != nil {
-		return tracederrors.TracedErrorf("Wait until testWebServer port '%d' is opened failed: %w", port, err)
-	}
-
-	isAvailable, err := netutils.IsTcpPortAvailableForListening(contextutils.WithSilent(ctx), port)
-	if err != nil {
-		return err
-	}
-	if isAvailable {
-		return tracederrors.TracedErrorf("Failed to start testWebServer in background. Port '%d' is still open.", port)
+	// Wait until the webserver in the background has bound the port.
+	if err := netutils.WaitTcpPortOpen(ctx, "localhost", port, 30*time.Second); err != nil {
+		return tracederrors.TracedErrorf("Failed to start testWebServer in background: %w", err)
 	}
 
 	logging.LogInfoByCtxf(ctx, "Start testWebServer in background on port %d finished.", port)
