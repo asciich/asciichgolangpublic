@@ -106,6 +106,8 @@ Output produced by this example code:
 
 ![](docs/log_example.png)
 
+For JSON logging add set the env var `LOG_FORMAT=json`.
+
 ## Software name and version
 
 Use the [`binaryinfo` package](/pkg/binaryinfo/) to define the name and the version of your binary.

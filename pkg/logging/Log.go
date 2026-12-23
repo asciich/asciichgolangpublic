@@ -3,6 +3,7 @@ package logging
 import (
 	"context"
 	"log"
+	"log/slog"
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 )
@@ -16,6 +17,10 @@ func OverrideLog(overrideFunction func(logmessage string)) {
 func Log(logmessage string) {
 	if overrideFunctionLog != nil {
 		overrideFunctionLog(logmessage)
+		return
+	}
+
+	if logJsonIfEnabled(slog.LevelInfo, logmessage) {
 		return
 	}
 

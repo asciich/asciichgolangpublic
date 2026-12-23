@@ -20,6 +20,11 @@ func LogFatal(logmessage string) {
 		return
 	}
 
+	if logJsonIfEnabled(jsonLevelFatal, logmessage) {
+		// The JSON line is written synchronously (no buffering) so it is not lost by the exit.
+		os.Exit(1)
+	}
+
 	if globalLogSettings.IsColorEnabled() {
 		logmessage = terminalcolors.CODE_RED + logmessage + terminalcolors.CODE_NO_COLOR
 	}

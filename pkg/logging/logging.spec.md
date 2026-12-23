@@ -7,7 +7,8 @@ This document extends the [AGENTS.md](/AGENTS.md).
 ## Overview
 
 - The `logging` package is the single place for log output in this repository. Other packages must not call the standard library `log` package directly.
-- Every log message ends up in `Log`, which writes to the standard library logger and to all additionally registered loggers.
+- In the default text mode every log message ends up in `Log`, which writes to the standard library logger and to all additionally registered loggers.
+- All default logging can be switched to structured JSON output, see [JSON logging](#json-logging). This is done by a function call, the CLI flag `--log-json` or the environment variable `LOG_FORMAT=json`.
 - The package offers two flavors of functions:
     - **Plain functions** (e.g. `LogInfo`, `LogInfof`) which always emit.
     - **Context functions** (`...ByCtx`, `...ByCtxf`) which respect the verbosity of the context, can be captured by a [`LogRecorder`](#logrecorder) and can set the change indicator.
@@ -37,10 +38,11 @@ Additional functions:
 
 ### Semantics
 
-- Messages of the level functions are delegated as follows:
+- In the default text mode the messages of the level functions are delegated as follows:
     - `LogGood` colors the message and delegates to `LogInfo`.
     - `LogChanged`, `LogWarn`, `LogError` and `LogFatal` color the message and delegate to `Log`.
     - `LogBold` delegates to `Log`.
+- In [JSON mode](#json-logging) the level functions write the JSON line directly and do not delegate.
 - `LogFatal` and all `LogFatal...` functions terminate the process with exit code `1` after the message was logged. They are meant for CLI commands only. Library functions return the `error` instead (see [CLI Commands](/AGENTS.md#cli-commands)).
 - Formatted functions (`...f`) format with `fmt.Sprintf` and delegate to the corresponding plain function.
 - The context formatted functions (`...ByCtxf`) format the message once, record the formatted message and delegate the formatted message to the plain level function (e.g. `LogWarn`).
@@ -52,15 +54,108 @@ Additional functions:
     - `Warn`: something unexpected happened but the operation continues.
     - `Error`: an operation failed.
 
+## JSON logging
+
+Structured JSON logging is meant for cloud native environments (containers, Kubernetes, CI) where the logs are collected and parsed by tools like Fluent Bit, Vector, Loki, Elasticsearch, Datadog or the logging service of a cloud provider.
+
+### Functions
+
+- `EnableJsonLogging()` switches **all default logging** to JSON lines written to `stderr`.
+- `EnableJsonLoggingToWriter(writer io.Writer) error` does the same but writes to the given writer. A `nil` writer returns a `tracederrors.TracedErrorNil("writer")` error and leaves the logging unchanged. This is meant for tests and for applications which embed the library.
+- `EnableJsonLoggingByEnvironment() error` enables the JSON logging if the environment variable `LOG_FORMAT` requests it, see [Environment variable](#environment-variable).
+- `DisableJsonLogging()` switches back to the default text logging.
+- `IsJsonLoggingEnabled() bool` returns whether the JSON logging is enabled.
+- All these functions:
+    - Are idempotent.
+    - Are safe for concurrent use, also while other goroutines are logging. (This differs from the [override functions](#override-mechanism).) `EnableJsonLoggingByEnvironment` is meant to be called once at startup.
+    - Do not log anything themselves, since a log message would pollute the output stream while the format is switched.
+- The default is the text logging. The library never enables the JSON logging implicitly and never reads the environment on its own (no `init` function). The JSON logging is only enabled by calling one of the functions above.
+- The CLI flag `--log-json` and the environment variable `LOG_FORMAT=json` enable the JSON logging for all commands, see the [defaultclicommands](../defaultclicommands/README.md) specification.
+
+### Environment variable
+
+Many cloud native tools are configured by environment variables because the command line of a container is often hard to change. The environment variable `LOG_FORMAT` selects the log format:
+
+| Value | Effect |
+|---|---|
+| `json` | Enables the JSON logging (to `stderr`), like `EnableJsonLogging()`. |
+| `text` | The default text logging is requested. Nothing is changed. |
+| unset or empty | Nothing is changed. |
+| anything else | `EnableJsonLoggingByEnvironment` returns an error and leaves the logging unchanged. |
+
+- The value is case insensitive and surrounding whitespace is ignored. `JSON` and ` json ` are the same as `json`.
+- `EnableJsonLoggingByEnvironment` only **enables**. It never disables the JSON logging:
+    - `text` does not switch off a JSON logging which was enabled by the application or by a flag.
+    - If the JSON logging is already enabled, `json` changes nothing. In particular the writer of `EnableJsonLoggingToWriter` is kept.
+- An unsupported value is an error and is not ignored silently, since a typo like `jsn` would otherwise go unnoticed in a production environment:
+    - The returned error wraps the sentinel error `logging.ErrInvalidLogFormat`. Use `errors.Is` (in tests `require.ErrorIs`) to check for it.
+    - The error message names the variable and the unsupported value. Supported values are listed in the message.
+    - CLI commands fail fast (see [CLI Commands](/AGENTS.md#cli-commands)).
+- The name of the variable is available as the constant `logging.EnvironmentVariableLogFormat`.
+- The environment is read with `os.LookupEnv` and not with the [environmentvariables](../environmentvariables/README.md) package, since this package logs using the `logging` package and would create an import cycle.
+- Precedence in the CLI: the environment variable is evaluated first, then the flag `--log-json`. Both only enable, so JSON logging is active if **either** requests it. There is no way to switch it off by a flag when `LOG_FORMAT=json` is set. Unset the variable instead.
+
+### Format
+
+The format follows the usual conventions of modern cloud native software ([Twelve-Factor App](https://12factor.net/logs) "logs as event streams" and the JSON Lines format):
+
+- **Event stream on `stderr`:** `stdout` is reserved for the result of a command. This way `command > result.md` and pipes keep working. The log collector of the platform reads `stderr` like `stdout`.
+- **One JSON object per line (JSON Lines):**
+    - UTF-8, every line terminated by exactly one `\n`.
+    - No pretty printing. Newlines and control characters inside of a message are escaped by the JSON encoding, so a multi-line message is still one line.
+    - The encoding is done by the standard library (`log/slog` with the JSON handler). The output is always valid JSON.
+- **Standard field names** as used by `log/slog`, zap, zerolog and understood by all common log collectors:
+
+    | Field | Type | Description |
+    |---|---|---|
+    | `time` | string | Time of the event as RFC 3339 with nanoseconds in **UTC**, e.g. `2026-12-23T16:44:12.123456789Z`. |
+    | `level` | string | Lowercase: `info`, `warn`, `error` or `fatal`. |
+    | `msg` | string | The log message. It is not prefixed with a timestamp, level or color. |
+    | `event` | string | Optional. Only present for the events `good` and `changed`. |
+    | `prefix` | string | Optional. Only present if a line prefix is used, see `LogInfoWithLinePrefix`. |
+
+- **No colors:** no ANSI color codes are emitted in JSON mode, independent of the color setting.
+- **No timestamp or file prefix of the standard library logger:** the line starts with `{`, so it can be parsed without preprocessing.
+- **Synchronous and unbuffered:** every line is written before the logging function returns. A `fatal` message is not lost by the following `os.Exit(1)`. Concurrent writes never interleave: every line is complete.
+- **Example:**
+    ```json
+    {"time":"2026-12-23T16:44:12.123456789Z","level":"warn","msg":"disk almost full"}
+    {"time":"2026-12-23T16:44:13.000000001Z","level":"info","msg":"file written","event":"changed"}
+    ```
+
+### Mapping of the functions
+
+| Function | `level` | Additional field |
+|---|---|---|
+| `Log`, `LogByCtx`, `LogBold` | `info` | - |
+| `LogInfo...` | `info` | - |
+| `LogInfoWithLinePrefix...` | `info` | `prefix` (the message itself is not prefixed) |
+| `LogGood...` | `info` | `event` = `good` |
+| `LogChanged...` | `info` | `event` = `changed` |
+| `LogWarn...` | `warn` | - |
+| `LogError...`, `LogGoError` | `error` | - |
+| `LogFatal...`, `LogGoErrorFatal...` | `fatal` | - |
+
+### Behavior
+
+- Everything else stays as in the text mode:
+    - The verbosity of the context, the [recording](#recording), the [change indicator](#change-indicator) and the `LogFatal` exit code `1`.
+    - The [LogRecorder](#logrecorder) records the plain message and **not** the JSON line.
+- Level functions write their JSON line directly. They do **not** delegate to other level functions or to `Log`. The override of `Log` or `LogInfo` is therefore not called by e.g. `LogWarn` in JSON mode. The override of the called function itself always takes precedence over the JSON output.
+- The additionally registered loggers (see [Additional loggers](#additional-loggers)) are not written in JSON mode.
+- The color setting is ignored in JSON mode. It is not changed by enabling or disabling the JSON logging.
+- Secrets must not be logged. The rules of the [Security](#security) section apply unchanged.
+
 ## Override mechanism
 
 - Every level can be replaced at runtime by an override function, e.g. `OverrideLogInfo`, `OverrideLogInfof` or `OverrideLogErrorByCtxf`. This is used by tests and by applications which embed the library and want to redirect the log output.
+- Overrides are not meant to switch the output format. Use the [JSON logging](#json-logging) for this.
 - If an override function is set:
     - It is called **instead of** the default implementation.
     - The default implementation is **not** executed afterwards. Every public function with an override hook must `return` directly after calling the override.
     - All parameters are handed over unchanged. For variadic functions the arguments are expanded (`args...`), never handed over as a single slice.
 - Exception: `LogChangedByCtx` and `LogChangedByCtxf` set the change indicator **before** the override is called (see [Change indicator](#change-indicator)).
-- Every public log function which has an override variable must be configurable by a matching public `Override...` function. A function must not check an override variable which can not be set from outside.
+- Every public log function which has an override variable must be configurable by a matching public `Override<FunctionName>` function. A function must not check an override variable which can not be set from outside.
 - The override of a level function receives the plain message without the color codes of its own level. If a level function delegates to another level function (e.g. `LogGood` to `LogInfo`), the override of the other level function receives the already colored message.
 - Override functions are global state and not protected against concurrent access. They must be set once at startup (or at the beginning of a test) before any logging happens concurrently.
 
@@ -71,12 +166,13 @@ Additional functions:
 - All `...ByCtx` and `...ByCtxf` functions (including `LogByCtx`) emit only if `contextutils.GetVerboseFromContext(ctx)` is `true` (see [contextutils](../contextutils/README.md)).
 - In a silent context (e.g. `contextutils.ContextSilent()`) nothing is emitted and nothing is recorded. This includes the error level: `LogErrorByCtx` is silent in a silent context. Errors must always be returned to the caller as `error`.
 - Exception: `LogChangedByCtx` and `LogChangedByCtxf` always set the change indicator, even in a silent context (see [Change indicator](#change-indicator)).
+- The JSON logging does not change the verbosity rules. The CLI flags `--verbose` and `--log-json` are independent of each other.
 
 ### Line prefix
 
 - `LogInfoByCtx` and `LogInfoByCtxf` read the line prefix with `contextutils.GetLogLinePrefixFromCtx`.
     - Empty prefix: the message is logged unchanged.
-    - Non-empty prefix: every line of the message is prefixed with `<prefix>: `.
+    - Non-empty prefix: in text mode every line of the message is prefixed with `<prefix>: `. In JSON mode the prefix is the field `prefix`.
 - The other levels do not support a line prefix.
 
 ### Change indicator
@@ -102,6 +198,7 @@ Additional functions:
 - Color codes come from the [terminalcolors](../shellutils/terminalcolors/README.md) package. A colored message is `<color code><message><no color code>`.
 - Color is applied exactly once per message: in the level function (`LogChanged`, `LogWarn`, `LogError`, `LogFatal`, `LogGood`). `Log` itself never adds colors.
 - Color is applied after the override check of the level function (see [Override mechanism](#override-mechanism)).
+- In [JSON mode](#json-logging) no color is applied.
 - On Windows color is not implemented. `IsColorDisabled` always returns `true` there, so no color codes are emitted.
 - `LogSettings`:
     - `NewLogSettings` returns settings with color enabled.
@@ -110,7 +207,7 @@ Additional functions:
 
 ## Additional loggers
 
-- `Log` writes every message to the standard library logger and to every logger registered in the global logger list.
+- In text mode `Log` writes every message to the standard library logger and to every logger registered in the global logger list.
 - `EnableLoggingToUsersHome` is not implemented yet and returns a `tracederrors.TracedErrorNotImplemented()` error. Until it is re-implemented the disabled code must stay clearly marked with a `TODO`.
 - When it is implemented again it must:
     - Use [nativefiles](../files/nativefiles/README.md) instead of `os.Create` / `os.MkdirAll` (see [Implementation](/AGENTS.md#implementation)).
@@ -165,6 +262,26 @@ Additional functions:
     - Colored messages contain the color code of their level if color is enabled, none if disabled.
     - `IsColorEnabled` is the inverse of `IsColorDisabled`.
     - Restore the color setting with `defer`.
+- Implement unittests for the JSON logging:
+    - `EnableJsonLoggingToWriter` with a `nil` writer returns an error. Enabling, disabling and `IsJsonLoggingEnabled`.
+    - Every level function writes one valid JSON line with the expected `level`, `msg` and `event`.
+    - `time` is RFC 3339 in UTC.
+    - No color codes are written, even if the color is enabled.
+    - A multi-line message and a message with quotes is still one valid line.
+    - The context functions write JSON, the recorder receives the plain message and a silent context writes nothing.
+    - `LogInfoWithLinePrefix` writes the `prefix` field and an unchanged message.
+    - An override function takes precedence over the JSON output.
+    - After `DisableJsonLogging` the text logging is used again.
+    - Concurrent logging produces only complete, valid lines (run with the race detector).
+    - Always disable the JSON logging again with `t.Cleanup`.
+    - The `fatal` level is not tested in process since `LogFatal` terminates the process.
+- Implement unittests for `EnableJsonLoggingByEnvironment`. Set the variable with `t.Setenv`:
+    - Unset and empty `LOG_FORMAT` change nothing.
+    - `json` enables the JSON logging, case insensitive and with surrounding whitespace.
+    - `text` changes nothing and never disables an already enabled JSON logging.
+    - `json` keeps the writer of an already enabled JSON logging.
+    - An unsupported value returns an error matching `ErrInvalidLogFormat` and leaves the logging unchanged, also if the JSON logging is already enabled.
+    - The package does not read the environment implicitly.
 - Implement unittests for `LogByChangeSummary(f)`: `nil`, unchanged and changed summaries.
 - Implement unittests for `LogInfoByCtx(f)` with a line prefix.
 - Tests of the fatal functions must use the `OverrideLogFatal...` functions, since the default implementation terminates the process.
