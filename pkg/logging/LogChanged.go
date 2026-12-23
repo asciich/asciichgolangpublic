@@ -3,6 +3,7 @@ package logging
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/shellutils/terminalcolors"
@@ -17,6 +18,10 @@ func OverrideLogChanged(overrideFunction func(logmessage string)) {
 func LogChanged(logmessage string) {
 	if overrideFunctionLogChanged != nil {
 		overrideFunctionLogChanged(logmessage)
+		return
+	}
+
+	if logJsonIfEnabled(slog.LevelInfo, logmessage, slog.String(jsonEventKey, jsonEventChanged)) {
 		return
 	}
 

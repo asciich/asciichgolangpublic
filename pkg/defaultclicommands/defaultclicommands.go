@@ -41,6 +41,8 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitlabutils"
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitlabutils/gitlabinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/gitutils/gitlabutils/gitlaboptions"
+	"github.com/asciich/asciichgolangpublic/pkg/logging"
+	"github.com/asciich/asciichgolangpublic/pkg/mustutils"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
@@ -89,6 +91,21 @@ func AddDefaultCommands(rootCmd *cobra.Command) (err error) {
 	if rootCmd.PersistentFlags().Lookup(verbose_flag_name) == nil {
 		rootCmd.PersistentFlags().Bool(verbose_flag_name, false, "Enable verbose output")
 	}
+
+	const log_json_flag_name = "log-json"
+	if rootCmd.PersistentFlags().Lookup(log_json_flag_name) == nil {
+		rootCmd.PersistentFlags().Bool(log_json_flag_name, false, "Write all logs as JSON lines (one JSON object per line) to stderr instead of human readable text. Can also be enabled by the environment variable LOG_FORMAT=json")
+	}
+
+	// The initializers run after the flags are parsed and before the Run function of any command.
+	cobra.OnInitialize(func() {
+		// An unsupported LOG_FORMAT value fails fast.
+		mustutils.Must0(logging.EnableJsonLoggingByEnvironment())
+
+		if mustutils.Must(rootCmd.PersistentFlags().GetBool(log_json_flag_name)) {
+			logging.EnableJsonLogging()
+		}
+	})
 
 	rootCmd.AddCommand(
 		aicmd.NewAICmd(),

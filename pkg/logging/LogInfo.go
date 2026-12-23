@@ -3,6 +3,7 @@ package logging
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/stringsutils"
@@ -108,6 +109,11 @@ func OverrideLogInfoWithLinePrefix(overrideFunction func(logmessage string, logL
 func LogInfoWithLinePrefix(logmessage string, logLinePrefix string) {
 	if overrideFunctionLogInfoWithLinePrefix != nil {
 		overrideFunctionLogInfoWithLinePrefix(logmessage, logLinePrefix)
+		return
+	}
+
+	// In JSON mode the prefix is a separate field and the message stays unchanged.
+	if logJsonIfEnabled(slog.LevelInfo, logmessage, slog.String(jsonPrefixKey, logLinePrefix)) {
 		return
 	}
 
