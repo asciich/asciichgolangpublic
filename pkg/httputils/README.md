@@ -19,6 +19,7 @@ High level easy to use HTTP client and testserver.
     * [GET JSON data and unmarshal it into a struct](Example_GetRequestAndUnmarshalJsonBody_test.go)
     * [GET YAML data and run yq](Example_GetYamlDataAndRunYq_test.go)
     * [GET request and read the response headers](Example_GetRequestAndGetHeader_test.go)
+    * [GET request and read the status code](Example_GetRequestAndGetStatusCode_test.go)
     * [GET request and log certificate infos](Example_GetRequestAndLogCertificateInfos_test.go)
 * HTTPClient:
     * [Set base URL on client](Example_SetBaseUrlOnClient_test.go): This is useful if many requests are send to the same webserver using the same client.

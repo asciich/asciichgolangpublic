@@ -10,6 +10,14 @@ type Response interface {
 	CheckStatusCode(expectedStatusCodes []int) error
 	GetBodyAsBytes() (body []byte, err error)
 	GetBodyAsString() (body string, err error)
+
+	// GetStatusCode returns the HTTP status code of the response, e.g. 200 or 404.
+	//
+	// An error is returned if the status code is not set.
+	// Clients return the response together with an error for unexpected status codes.
+	// The status code of such a response can still be read using GetStatusCode.
+	GetStatusCode() (statusCode int, err error)
+
 	IsStatusCode(expectedStatusCode int) bool
 	IsStatusCode200Ok() bool
 	SetBody(body []byte) (err error)

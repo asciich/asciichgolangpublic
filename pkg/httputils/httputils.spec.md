@@ -9,6 +9,9 @@ This document extends the [AGENTS.md](/AGENTS.md).
 - The `httputils` package itself contains only convenience functions to using the `httpnativeclientoo`. The actual implementation has to be done in:
     - `httpnativeclientoo` using go native http libraries. This is used on local machines.
     - `commandexecutorclientoo` using exec commands and mostly `curl`. This is used mostly on jumphosts and other remote machines.
+- Status code:
+    - The `httputilsinterfaces.Response` must implement a `GetStatusCode() (int, error)` to read the HTTP status code of the response.
+    - The status code must also be readable for responses returned together with an `ErrUnexpectedStatusCode` error (e.g. 401 or 404).
 - SSL/TLS certificates:
     - The `httpoptions.RequestOptions` must contain an optional bool `CollectCertificates` to collect store the certificate used by the webserver.
         - If set the response must keep a copy of the certificate.

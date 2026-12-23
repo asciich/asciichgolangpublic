@@ -51,6 +51,33 @@ func (t *TestCaseExecutorBase) GetCommand() (string, error) {
 	return testCase.GetCommand()
 }
 
+func (t *TestCaseExecutorBase) GetUrl() (string, error) {
+	testCase, err := t.GetDataAsTestCase()
+	if err != nil {
+		return "", err
+	}
+
+	return testCase.GetUrl()
+}
+
+func (t *TestCaseExecutorBase) GetMethod() (string, error) {
+	testCase, err := t.GetDataAsTestCase()
+	if err != nil {
+		return "", err
+	}
+
+	return testCase.GetMethod()
+}
+
+func (t *TestCaseExecutorBase) GetAllowedExitCodes() ([]int, error) {
+	testCase, err := t.GetDataAsTestCase()
+	if err != nil {
+		return nil, err
+	}
+
+	return testCase.GetAllowedExitCodes()
+}
+
 func (t *TestCaseExecutorBase) GetHost() (string, error) {
 	testCase, err := t.GetDataAsTestCase()
 	if err != nil {
