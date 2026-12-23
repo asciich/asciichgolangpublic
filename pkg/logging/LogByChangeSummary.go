@@ -39,7 +39,7 @@ func OverrideLogByChangeSummaryf(overrideFunction func(changeSummary *changesumm
 
 func LogByChangeSummaryf(changeSummary *changesummary.ChangeSummary, message string, args ...interface{}) {
 	if overrideFunctionLogByChangeSummaryf != nil {
-		overrideFunctionLogByChangeSummaryf(changeSummary, message, args)
+		overrideFunctionLogByChangeSummaryf(changeSummary, message, args...)
 		return
 	}
 

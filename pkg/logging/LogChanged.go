@@ -32,41 +32,64 @@ func OverrideLogChangedf(overrideFunction func(logmessage string, arg ...interfa
 	overrideFunctionLogChangedf = overrideFunction
 }
 
-func LogChangedByCtxf(ctx context.Context, logmessage string, args ...interface{}) {
-	verbose := contextutils.GetVerboseFromContext(ctx)
+var overrideFunctionLogChangedByCtxf func(ctx context.Context, logmessage string, args ...interface{})
 
-	contextutils.SetChangeIndicator(ctx, true)
-
-	if verbose {
-		recorder := getLogRecorderFromCtx(ctx)
-		var formattedMessage string
-		if len(args) > 0 {
-			formattedMessage = fmt.Sprintf(logmessage, args...)
-		} else {
-			formattedMessage = logmessage
-		}
-
-		if recorder != nil {
-			recorder.Write([]byte(formattedMessage + "\n"))
-		}
-
-		LogChangedf(logmessage, args...)
-	}
+func OverrideLogChangedByCtxf(overrideFunction func(ctx context.Context, logmessage string, args ...interface{})) {
+	overrideFunctionLogChangedByCtxf = overrideFunction
 }
 
-func LogChangedByCtx(ctx context.Context, logmessage string) {
-	verbose := contextutils.GetVerboseFromContext(ctx)
-
+// LogChangedByCtxf logs a change using the context.
+//
+// The change indicator of the context is always set, even in a silent context or if an override function is installed.
+func LogChangedByCtxf(ctx context.Context, logmessage string, args ...interface{}) {
 	contextutils.SetChangeIndicator(ctx, true)
 
-	if verbose {
-		recorder := getLogRecorderFromCtx(ctx)
-		if recorder != nil {
-			recorder.Write([]byte(logmessage + "\n"))
-		}
-
-		LogChanged(logmessage)
+	if overrideFunctionLogChangedByCtxf != nil {
+		overrideFunctionLogChangedByCtxf(ctx, logmessage, args...)
+		return
 	}
+
+	if !contextutils.GetVerboseFromContext(ctx) {
+		return
+	}
+
+	formattedMessage := formatMessage(logmessage, args...)
+
+	recorder := getLogRecorderFromCtx(ctx)
+	if recorder != nil {
+		recorder.Write([]byte(formattedMessage + "\n"))
+	}
+
+	LogChanged(formattedMessage)
+}
+
+var overrideFunctionLogChangedByCtx func(ctx context.Context, logmessage string)
+
+func OverrideLogChangedByCtx(overrideFunction func(ctx context.Context, logmessage string)) {
+	overrideFunctionLogChangedByCtx = overrideFunction
+}
+
+// LogChangedByCtx logs a change using the context.
+//
+// The change indicator of the context is always set, even in a silent context or if an override function is installed.
+func LogChangedByCtx(ctx context.Context, logmessage string) {
+	contextutils.SetChangeIndicator(ctx, true)
+
+	if overrideFunctionLogChangedByCtx != nil {
+		overrideFunctionLogChangedByCtx(ctx, logmessage)
+		return
+	}
+
+	if !contextutils.GetVerboseFromContext(ctx) {
+		return
+	}
+
+	recorder := getLogRecorderFromCtx(ctx)
+	if recorder != nil {
+		recorder.Write([]byte(logmessage + "\n"))
+	}
+
+	LogChanged(logmessage)
 }
 
 func LogChangedf(logmessage string, args ...interface{}) {

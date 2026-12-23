@@ -3,6 +3,8 @@ package logging
 import (
 	"context"
 	"log"
+
+	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 )
 
 var overrideFunctionLog func(logmessage string)
@@ -24,9 +26,13 @@ func Log(logmessage string) {
 	}
 }
 
-// LogByCtx logs a message using context. If the context contains a LogRecorder,
-// the message will be captured in addition to being emitted normally.
+// LogByCtx logs a message using context. If the context is not verbose nothing is logged and nothing is recorded.
+// If the context contains a LogRecorder, the message will be captured in addition to being emitted normally.
 func LogByCtx(ctx context.Context, logmessage string) {
+	if !contextutils.GetVerboseFromContext(ctx) {
+		return
+	}
+
 	recorder := getLogRecorderFromCtx(ctx)
 	if recorder != nil {
 		recorder.Write([]byte(logmessage + "\n"))

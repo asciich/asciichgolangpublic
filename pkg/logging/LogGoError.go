@@ -21,7 +21,7 @@ func LogGoError(err error) {
 
 var overrideFunctionLogGoErrorFatal func(err error)
 
-func OverrideFunctionLogGoErrorFatal(overrideFunction func(err error)) {
+func OverrideLogGoErrorFatal(overrideFunction func(err error)) {
 	overrideFunctionLogGoErrorFatal = overrideFunction
 }
 
@@ -46,5 +46,5 @@ func LogGoErrorFatalWithTrace(err error) {
 		return
 	}
 
-	LogGoErrorFatal(tracederrors.TracedErrorf("%v", err))
+	LogGoErrorFatal(tracederrors.TracedError(err))
 }

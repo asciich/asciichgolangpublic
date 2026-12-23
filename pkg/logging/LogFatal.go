@@ -50,6 +50,7 @@ func OverrideLogFatalWithTracef(overrideFunction func(logmessage string, args ..
 func LogFatalWithTracef(logmessage string, args ...interface{}) {
 	if overrideFunctionLogFatalWithTracef != nil {
 		overrideFunctionLogFatalWithTracef(logmessage, args...)
+		return
 	}
 
 	message := fmt.Sprintf(logmessage, args...)
