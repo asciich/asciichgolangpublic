@@ -14,7 +14,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/parameteroptions/authenticationoptions"
 )
 
-func NewListCommand() (cmd *cobra.Command) {
+func NewListCmd() (cmd *cobra.Command) {
 	const short = "List scheduled pipelines for given project url"
 
 	cmd = &cobra.Command{

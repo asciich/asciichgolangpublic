@@ -19,7 +19,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/mustutils"
 )
 
-func NewExposeMetricsCommand() (cmd *cobra.Command) {
+func NewExposeMetricsCmd() (cmd *cobra.Command) {
 	const short = "Expose selected gitlab metrics using prometheus exporter."
 
 	cmd = &cobra.Command{

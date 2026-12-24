@@ -25,7 +25,7 @@ Usage:
 	}
 
 	cmd.AddCommand(
-		dnscmd.NewDnsCommand(),
+		dnscmd.NewDnsCmd(),
 		networkcardcmd.NewNetworkCardCmd(),
 		publicipscmd.NewPublicIpsCmd(),
 		routercmd.NewRouterCmd(),

@@ -17,7 +17,7 @@ Usage:
     ` + os.Args[0] + ` gitlab pipelineschedules pipeline-schedules`,
 	}
 
-	cmd.AddCommand(NewListCommand())
+	cmd.AddCommand(NewListCmd())
 
 	return cmd
 }

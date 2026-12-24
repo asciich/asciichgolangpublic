@@ -18,23 +18,23 @@ Usage:
     ` + os.Args[0] + ` network router pfsense pfsense`,
 	}
 
-	AddSubCommandsAndPersistentFlags(cmd)
+	addSubCommandsAndPersistentFlags(cmd)
 
 	return cmd
 }
 
-func AddSubCommands(cmd *cobra.Command) {
+func addSubCommands(cmd *cobra.Command) {
 	cmd.AddCommand(
 		NewGetSystemNameCmd(),
 	)
 }
 
-func AddPersistentFlags(cmd *cobra.Command) {
+func addPersistentFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().String("url", "", "Url of the pfSense router to manage.")
 	cmd.PersistentFlags().String("username", "", "Username for login into pfSense. For the passowrd use the environment variable '"+pfsenseutils.ENV_VAR_NAME_PFSENSE_PASSWORD+"'.")
 }
 
-func AddSubCommandsAndPersistentFlags(cmd *cobra.Command) {
-	AddSubCommands(cmd)
-	AddPersistentFlags(cmd)
+func addSubCommandsAndPersistentFlags(cmd *cobra.Command) {
+	addSubCommands(cmd)
+	addPersistentFlags(cmd)
 }
