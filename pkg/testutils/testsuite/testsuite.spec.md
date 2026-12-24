@@ -27,6 +27,19 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - `command`: The shell command to execute.
 - The test passes if the command exits with code 0.
 
+##### `bash`
+- Runs a one-liner or a multi line script explicitly in bash, locally or via SSH (if SSH is configured).
+    - In contrast to `command` the line is not split into arguments. Bash features like pipes, `&&`, `$(...)` and `[[ ... ]]` can be used.
+- Required fields (exactly one of them):
+    - `command`: A bash one-liner.
+    - `script`: A multi line bash script.
+    - Setting both or none of them is a configuration error. Whitespace only values count as not set.
+- Implementation:
+    - On localhost the `commandexecutorbashoo` is used.
+    - Otherwise bash is started explicitly (`bash -c <script>`) using the command executor of the test suite (e.g. SSH jumphost). `bash` has to be installed on the remote host.
+- The test passes if bash exits with code 0.
+- If the test fails the message contains the exit code and the (truncated) stdout and stderr.
+
 ##### `http_request`
 - Sends a HTTP request and checks the status code of the response.
 - Required fields:
