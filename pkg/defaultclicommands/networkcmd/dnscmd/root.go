@@ -9,10 +9,9 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/mustutils"
 	"github.com/asciich/asciichgolangpublic/pkg/netutils/dnsutils"
-	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
-func NewDnsCommand() (dnsCmd *cobra.Command) {
+func NewDnsCmd() (dnsCmd *cobra.Command) {
 	const short = "DNS related commands."
 
 	dnsCmd = &cobra.Command{
@@ -90,14 +89,4 @@ Usage:
 	dnsCmd.AddCommand(dnsReverseLookupCmd)
 
 	return dnsCmd
-}
-
-func AddDnsCommand(rootCmd *cobra.Command) (err error) {
-	if rootCmd == nil {
-		return tracederrors.TracedErrorNil("rootCmd")
-	}
-
-	rootCmd.AddCommand(NewDnsCommand())
-
-	return nil
 }

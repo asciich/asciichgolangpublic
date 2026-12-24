@@ -5,7 +5,7 @@ import (
 	"os"
 )
 
-func NewPrometheusCommand() (cmd *cobra.Command) {
+func NewPrometheusCmd() (cmd *cobra.Command) {
 	const short = "Prometheus related commands"
 
 	cmd = &cobra.Command{

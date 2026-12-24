@@ -8,7 +8,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/gitlabcmd/pipelineschedulescmd"
 )
 
-func NewGitlabCommand(options gitlabcmdgeneric.GitlabCmdOptions) (cmd *cobra.Command) {
+func NewGitlabCmd(options gitlabcmdgeneric.GitlabCmdOptions) (cmd *cobra.Command) {
 	const short = "Gitlab related commands"
 
 	cmd = &cobra.Command{
@@ -20,7 +20,7 @@ func NewGitlabCommand(options gitlabcmdgeneric.GitlabCmdOptions) (cmd *cobra.Com
 		NewDownloadMainReadmesCmd(),
 		NewShowFqdnCmd(options),
 
-		gitlabmetricscmd.NewMetricsCommand(),
+		gitlabmetricscmd.NewMetricsCmd(),
 		gitlabprojectscmd.NewProjectsCmd(options),
 		pipelineschedulescmd.NewPipelineSchedulesCmd(),
 	)
