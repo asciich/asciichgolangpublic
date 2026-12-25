@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/bigintutils"
+	"github.com/asciich/asciichgolangpublic/pkg/datatypes/slicesutils"
 	"github.com/asciich/asciichgolangpublic/pkg/datetime"
 	"github.com/asciich/asciichgolangpublic/pkg/datetime/durationparser"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
@@ -126,6 +127,10 @@ func (o *X509CreateCertificateOptions) GetDeepCopy() (copy *X509CreateCertificat
 	copy = new(X509CreateCertificateOptions)
 
 	*copy = *o
+
+	if o.AdditionalSans != nil {
+		copy.AdditionalSans = slicesutils.GetDeepCopyOfStringsSlice(o.AdditionalSans)
+	}
 
 	return copy
 }
