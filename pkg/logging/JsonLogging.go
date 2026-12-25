@@ -27,6 +27,7 @@ var jsonLogger *slog.Logger
 // EnableJsonLogging switches all default logging to JSON lines written to stderr.
 //
 // See the JSON logging section of logging.spec.md for the format.
+// If OpenTelemetry is started (see the opentelemetryutils package) every line contains the trace_id and span_id.
 // The function is idempotent and safe for concurrent use. It does not log anything itself.
 func EnableJsonLogging() {
 	enableJsonLogging(os.Stderr)
@@ -73,7 +74,8 @@ func enableJsonLogging(writer io.Writer) {
 	jsonLogMutex.Lock()
 	defer jsonLogMutex.Unlock()
 
-	jsonLogger = slog.New(handler)
+	// The trace handler adds the OpenTelemetry trace_id and span_id to every line.
+	jsonLogger = slog.New(newJsonTraceHandler(handler))
 }
 
 // logJsonIfEnabled writes the message as JSON line if the JSON logging is enabled.
