@@ -1,9 +1,11 @@
 package logging
 
 import (
+	"errors"
 	"fmt"
 	"os"
 
+	"github.com/asciich/asciichgolangpublic/pkg/opentelemetryutils"
 	"github.com/asciich/asciichgolangpublic/pkg/shellutils/terminalcolors"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -14,6 +16,15 @@ func OverrideLogFatal(overrideFunction func(logmessage string)) {
 	overrideFunctionLogFatal = overrideFunction
 }
 
+// finishOpenTelemetryRun ends the OpenTelemetry run before the process exits.
+//
+// os.Exit does not run deferred functions. Without this call the root span of a failed run
+// would never be ended and exported.
+// The error is ignored on purpose: the process terminates anyway and there is no meaningful way to handle it.
+func finishOpenTelemetryRun(logmessage string) {
+	_ = opentelemetryutils.Finish(errors.New(logmessage))
+}
+
 func LogFatal(logmessage string) {
 	if overrideFunctionLogFatal != nil {
 		overrideFunctionLogFatal(logmessage)
@@ -22,6 +33,7 @@ func LogFatal(logmessage string) {
 
 	if logJsonIfEnabled(jsonLevelFatal, logmessage) {
 		// The JSON line is written synchronously (no buffering) so it is not lost by the exit.
+		finishOpenTelemetryRun(logmessage)
 		os.Exit(1)
 	}
 
@@ -29,6 +41,7 @@ func LogFatal(logmessage string) {
 		logmessage = terminalcolors.CODE_RED + logmessage + terminalcolors.CODE_NO_COLOR
 	}
 	Log(logmessage)
+	finishOpenTelemetryRun(logmessage)
 	os.Exit(1)
 }
 

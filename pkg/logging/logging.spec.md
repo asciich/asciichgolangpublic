@@ -9,6 +9,7 @@ This document extends the [AGENTS.md](/AGENTS.md).
 - The `logging` package is the single place for log output in this repository. Other packages must not call the standard library `log` package directly.
 - In the default text mode every log message ends up in `Log`, which writes to the standard library logger and to all additionally registered loggers.
 - All default logging can be switched to structured JSON output, see [JSON logging](#json-logging). This is done by a function call, the CLI flag `--log-json` or the environment variable `LOG_FORMAT=json`.
+- In JSON mode every line contains the OpenTelemetry trace ID, see [Trace ID](#trace-id).
 - The package offers two flavors of functions:
     - **Plain functions** (e.g. `LogInfo`, `LogInfof`) which always emit.
     - **Context functions** (`...ByCtx`, `...ByCtxf`) which respect the verbosity of the context, can be captured by a [`LogRecorder`](#logrecorder) and can set the change indicator.
@@ -44,6 +45,7 @@ Additional functions:
     - `LogBold` delegates to `Log`.
 - In [JSON mode](#json-logging) the level functions write the JSON line directly and do not delegate.
 - `LogFatal` and all `LogFatal...` functions terminate the process with exit code `1` after the message was logged. They are meant for CLI commands only. Library functions return the `error` instead (see [CLI Commands](/AGENTS.md#cli-commands)).
+- Before the process is terminated, `LogFatal` ends the OpenTelemetry run with `opentelemetryutils.Finish`, so the root span of the failed run is ended and exported. The message is recorded as error on the span. A failure of the shutdown is ignored since the process terminates anyway.
 - Formatted functions (`...f`) format with `fmt.Sprintf` and delegate to the corresponding plain function.
 - The context formatted functions (`...ByCtxf`) format the message once, record the formatted message and delegate the formatted message to the plain level function (e.g. `LogWarn`).
 - If a context formatted function (`...ByCtxf`) is called **without** arguments, the message is used as it is and is **not** interpreted as a format string. This way a message containing `%` is logged unchanged.
@@ -113,15 +115,30 @@ The format follows the usual conventions of modern cloud native software ([Twelv
     | `msg` | string | The log message. It is not prefixed with a timestamp, level or color. |
     | `event` | string | Optional. Only present for the events `good` and `changed`. |
     | `prefix` | string | Optional. Only present if a line prefix is used, see `LogInfoWithLinePrefix`. |
+    | `trace_id` | string | Optional. The OpenTelemetry trace ID, see [Trace ID](#trace-id). Present on every line as soon as OpenTelemetry is started. |
+    | `span_id` | string | Optional. The OpenTelemetry span ID, see [Trace ID](#trace-id). Present together with `trace_id`. |
 
 - **No colors:** no ANSI color codes are emitted in JSON mode, independent of the color setting.
 - **No timestamp or file prefix of the standard library logger:** the line starts with `{`, so it can be parsed without preprocessing.
 - **Synchronous and unbuffered:** every line is written before the logging function returns. A `fatal` message is not lost by the following `os.Exit(1)`. Concurrent writes never interleave: every line is complete.
 - **Example:**
     ```json
-    {"time":"2026-12-23T16:44:12.123456789Z","level":"warn","msg":"disk almost full"}
-    {"time":"2026-12-23T16:44:13.000000001Z","level":"info","msg":"file written","event":"changed"}
+    {"time":"2026-12-23T16:44:12.123456789Z","level":"warn","msg":"disk almost full","trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","span_id":"00f067aa0ba902b7"}
+    {"time":"2026-12-23T16:44:13.000000001Z","level":"info","msg":"file written","event":"changed","trace_id":"4bf92f3577b34da6a3ce929d0e0e4736","span_id":"00f067aa0ba902b7"}
     ```
+
+### Trace ID
+
+- In JSON mode every log line contains the `trace_id` and the `span_id` of OpenTelemetry (see [opentelemetryutils](../opentelemetryutils/README.md)).
+    - The `trace_id` has 32 and the `span_id` 16 lowercase hexadecimal characters (W3C Trace Context format). They are **not** formatted as UUID.
+    - This is implemented by wrapping the JSON handler of `log/slog`. The wrapper also keeps the IDs for loggers derived by `With` and `WithGroup`.
+- The IDs are taken with `opentelemetryutils.GetTraceIdAndSpanId`:
+    - If the context of the log call contains a span, its IDs are used.
+    - Otherwise the IDs of the root span of the current run are used. The plain log functions and all `...ByCtx(f)` functions currently write the line without a context, so they use the IDs of the root span of the run.
+    - If OpenTelemetry is not started (e.g. library code used without the CLI) the fields are omitted. Empty or zeroed IDs are never written.
+- The CLI starts OpenTelemetry on every run, so all JSON log lines of one CLI run share the same `trace_id`.
+- The trace ID is **not** written in the text mode and is not part of the message. The [LogRecorder](#logrecorder) records the plain message only.
+- The `logging` package depends on `opentelemetryutils`. Therefore `opentelemetryutils` must never import the `logging` package.
 
 ### Mapping of the functions
 
@@ -135,6 +152,8 @@ The format follows the usual conventions of modern cloud native software ([Twelv
 | `LogWarn...` | `warn` | - |
 | `LogError...`, `LogGoError` | `error` | - |
 | `LogFatal...`, `LogGoErrorFatal...` | `fatal` | - |
+
+All of them additionally write `trace_id` and `span_id` as described in [Trace ID](#trace-id).
 
 ### Behavior
 
@@ -275,6 +294,13 @@ The format follows the usual conventions of modern cloud native software ([Twelv
     - Concurrent logging produces only complete, valid lines (run with the race detector).
     - Always disable the JSON logging again with `t.Cleanup`.
     - The `fatal` level is not tested in process since `LogFatal` terminates the process.
+- Implement unittests for the trace ID in the JSON logging. Start the run with `opentelemetryutils.Start` and finish it with `t.Cleanup`:
+    - Every level function and the context functions write the `trace_id` and `span_id` of the run.
+    - `trace_id` has 32 and `span_id` 16 lowercase hexadecimal characters.
+    - The other fields are unchanged.
+    - A new run has a new `trace_id`.
+    - Without a started run the fields are omitted.
+    - The text logging is not changed.
 - Implement unittests for `EnableJsonLoggingByEnvironment`. Set the variable with `t.Setenv`:
     - Unset and empty `LOG_FORMAT` change nothing.
     - `json` enables the JSON logging, case insensitive and with surrounding whitespace.
