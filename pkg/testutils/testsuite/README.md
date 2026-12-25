@@ -178,6 +178,35 @@ test_cases:
     description: "Check that a valid SSH key in a secret can authenticate"
     runbook_links: "https://runbooks.example.com/kubernetes-ssh-validation"
     hints_for_investigation: "Verify the SSH key in the secret matches the authorized_keys on the target host."
+
+  # S3 bucket exists test - the credentials are read from the env vars AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
+  - name: "Test registry bucket exists"
+    test_type: s3_bucket_exists
+    endpoint: https://s3.example.com             # A missing scheme defaults to https
+    bucket: registry-bucket
+    description: "Check that the registry bucket exists and the credentials are allowed to access it"
+    runbook_links: "https://runbooks.example.com/s3"
+    hints_for_investigation: "Run 'aws --endpoint-url https://s3.example.com s3 ls s3://registry-bucket/' to check the access."
+
+  # S3 object exists test
+  - name: "Test S3 object exists"
+    test_type: s3_object_exists
+    endpoint: https://s3.example.com
+    bucket: registry-bucket
+    object_key: _perm_test
+    description: "Check that the object exists in the bucket"
+    runbook_links: "https://runbooks.example.com/s3"
+    hints_for_investigation: "Run 'aws --endpoint-url https://s3.example.com s3api head-object --bucket registry-bucket --key _perm_test'."
+
+  # S3 create multipart upload test - creates a multipart upload and aborts it again
+  - name: "Test S3 multipart upload can be created"
+    test_type: s3_create_multipart_upload
+    endpoint: https://s3.example.com
+    bucket: registry-bucket
+    object_key: _perm_test2
+    description: "Check that the credentials are allowed to create a multipart upload"
+    runbook_links: "https://runbooks.example.com/s3"
+    hints_for_investigation: "Run 'aws --endpoint-url https://s3.example.com s3api create-multipart-upload --bucket registry-bucket --key _perm_test2'."
 ```
 
 ## Supported test types
@@ -198,6 +227,16 @@ test_cases:
 | `kubernetes_configmap_yamlvalue_equal` | Check that a value at a YAML path inside a ConfigMap key equals the expected value | `cluster`, `namespace`, `resource_name`, `configmap_key`, `yaml_path`, `expected_value` |
 | `kubernetes_secret_exists` | Check that a Secret exists | `cluster`, `namespace`, `resource_name` |
 | `kubernetes_validate_ssh_key_in_secret` | Check that an SSH private key stored in a Secret can authenticate against a target host | `cluster`, `namespace`, `resource_name`, `secret_key`, `target_host`, `target_user`, `target_port` |
+| `s3_bucket_exists` | Check that a S3 bucket exists and is accessible with the given credentials | `endpoint`, `bucket` |
+| `s3_object_exists` | Check that a S3 object exists | `endpoint`, `bucket`, `object_key` |
+| `s3_create_multipart_upload` | Check that a multipart upload can be created. The upload is aborted again. | `endpoint`, `bucket`, `object_key` |
+
+### S3 test types
+
+- The credentials are read from the env vars `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, the same env vars the `aws` CLI uses. The legacy env var `AWS_ACCESS_KEY` is accepted if `AWS_ACCESS_KEY_ID` is not set.
+- On localhost the native implementation of [nativeminioclient](../../storage/s3/nativeminioclient/README.md) is used. The env vars have to be set on the machine running the test suite.
+- Over SSH the `aws` CLI on the jumphost is used, see [commandexecutors3](../../storage/s3/commandexecutors3/README.md). The `aws` CLI and the env vars have to be available on the jumphost.
+- `endpoint` is a URL. A missing scheme defaults to `https`.
 
 ### Common fields (all test types)
 
@@ -235,8 +274,11 @@ The following example test files demonstrate the usage of the testsuite package:
 - [`Example_KubernetesDeploymentExists_test.go`](Example_KubernetesDeploymentExists_test.go) - Kubernetes Deployment existence tests
 - [`Example_KubernetesCronJobExists_test.go`](Example_KubernetesCronJobExists_test.go) - Kubernetes CronJob existence tests
 - [`Example_KubernetesValidateSshKeyInSecret_test.go`](Example_KubernetesValidateSshKeyInSecret_test.go) - Kubernetes SSH key validation in Secret tests
+- [`Example_S3BucketExists_test.go`](Example_S3BucketExists_test.go) - S3 bucket existence tests (localhost only)
+- [`Example_S3ObjectExists_test.go`](Example_S3ObjectExists_test.go) - S3 object existence tests (localhost only)
+- [`Example_S3CreateMultipartUpload_test.go`](Example_S3CreateMultipartUpload_test.go) - S3 multipart upload creation tests (localhost only)
 
-Each example test file contains both localhost and SSH jumphost test scenarios.
+Each example test file contains both localhost and SSH jumphost test scenarios, except the S3 examples which only contain the localhost scenario (see [testsuite.spec.md](testsuite.spec.md)).
 
 ## Specifications
 
