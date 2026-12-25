@@ -8,6 +8,7 @@ import (
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 	"github.com/google/go-containerregistry/pkg/v1/tarball"
+	"github.com/asciich/asciichgolangpublic/pkg/containerutils/containeroptions"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/filesoptions"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/nativefiles"
 	"github.com/asciich/asciichgolangpublic/pkg/filesutils/tempfiles"
@@ -15,12 +16,22 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
-func DownloadImage(ctx context.Context, imageNameAndTag string) (v1.Image, name.Reference, error) {
+// DownloadImage downloads the container image 'imageNameAndTag'.
+//
+// The architecture of the image can be set explicitly using 'options.Architecture'
+// (e.g. "amd64" or "arm64"). If it is not set, or 'options' is nil,
+// the architecture of the host is used.
+//
+// The platform OS is always "linux".
+// An error is returned if the image does not provide the requested architecture.
+func DownloadImage(ctx context.Context, imageNameAndTag string, options *containeroptions.DownloadImageOptions) (v1.Image, name.Reference, error) {
 	if imageNameAndTag == "" {
 		return nil, nil, tracederrors.TracedErrorEmptyString("imageNameAndTag")
 	}
 
-	logging.LogInfoByCtxf(ctx, "Download container image '%s' started.", imageNameAndTag)
+	architecture := options.GetArchitectureOrDefault()
+
+	logging.LogInfoByCtxf(ctx, "Download container image '%s' for architecture '%s' started.", imageNameAndTag, architecture)
 
 	if !strings.Contains(imageNameAndTag, ":") {
 		imageNameAndTag += ":latest"
@@ -32,14 +43,18 @@ func DownloadImage(ctx context.Context, imageNameAndTag string) (v1.Image, name.
 		return nil, nil, tracederrors.TracedErrorf("Failed parse reference to download container image archive '%s': %w", imageNameAndTag, err)
 	}
 
-	img, err := remote.Image(ref)
+	img, err := remote.Image(
+		ref,
+		remote.WithContext(ctx),
+		remote.WithPlatform(v1.Platform{OS: "linux", Architecture: architecture}),
+	)
 	if err != nil {
-		return nil, nil, tracederrors.TracedErrorf("Failed to get remote image descriptor to download container image '%s': %w", imageNameAndTag, err)
+		return nil, nil, tracederrors.TracedErrorf("Failed to get remote image descriptor to download container image '%s' for architecture '%s': %w", imageNameAndTag, architecture, err)
 	}
 
-	logging.LogInfoByCtxf(ctx, "Download container image '%s' finished.", imageNameAndTag)
+	logging.LogInfoByCtxf(ctx, "Download container image '%s' for architecture '%s' finished.", imageNameAndTag, architecture)
 
-	return img, ref, err
+	return img, ref, nil
 }
 
 func DownloadImageAsArchive(ctx context.Context, imageNameAndTag string, outputPath string) error {
@@ -53,7 +68,8 @@ func DownloadImageAsArchive(ctx context.Context, imageNameAndTag string, outputP
 
 	logging.LogInfoByCtxf(ctx, "Download container image '%s' as archive '%s' started.", imageNameAndTag, outputPath)
 
-	img, ref, err := DownloadImage(ctx, imageNameAndTag)
+	// No options: The architecture of the host is used.
+	img, ref, err := DownloadImage(ctx, imageNameAndTag, nil)
 	if err != nil {
 		return err
 	}
