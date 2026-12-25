@@ -157,6 +157,42 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - `port`: The TCP port number to check.
 - The test passes if a TCP connection can be established.
 
+##### S3 test types (`s3_bucket_exists`, `s3_object_exists`, `s3_create_multipart_upload`)
+- Common behavior of all S3 test types:
+    - The credentials are read from the env vars `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`. The legacy env var `AWS_ACCESS_KEY` is accepted as fallback if `AWS_ACCESS_KEY_ID` is not set.
+    - The credentials are never part of the test suite configuration.
+    - `endpoint` is parsed using the `urlsutils` package. A missing scheme defaults to `https`. The scheme decides if TLS is used.
+        - Messages use the redacted URL to not leak userinfo.
+    - Implementation:
+        - On localhost the `nativeminioclient` is used. The env vars have to be set on the machine running the test suite.
+        - Otherwise the `commandexecutors3` package is used with the command executor of the test suite (e.g. SSH jumphost). The `aws` CLI and the env vars have to be available on the remote host.
+    - Missing required fields are a configuration error and abort the test suite.
+    - Errors returned by the S3 service or the client (e.g. access denied, connection refused) fail the test case. The message contains the reason. They do not abort the test suite.
+
+##### `s3_bucket_exists`
+- Checks whether a S3 bucket exists and is accessible with the given credentials.
+- Required fields:
+    - `endpoint`: The URL of the S3 endpoint.
+    - `bucket`: The name of the bucket.
+- The test passes if the bucket exists.
+
+##### `s3_object_exists`
+- Checks whether a S3 object exists.
+- Required fields:
+    - `endpoint`: The URL of the S3 endpoint.
+    - `bucket`: The name of the bucket.
+    - `object_key`: The key of the object.
+- The test passes if the object exists. An object in a nonexistent bucket is reported as not existing.
+
+##### `s3_create_multipart_upload`
+- Checks whether a multipart upload can be created, which verifies the write permissions of the credentials.
+- Required fields:
+    - `endpoint`: The URL of the S3 endpoint.
+    - `bucket`: The name of the bucket.
+    - `object_key`: The key of the object the multipart upload is created for.
+- The multipart upload is aborted directly after creation to not leave an incomplete upload behind. If the abort fails the test fails.
+- The test passes if the multipart upload was created and aborted.
+
 ## Testing
 
 - Being able to run tests on jumphosts is mandatory for this package. Therefore, every `Example_*_test.go` must contain multiple examples:
@@ -165,6 +201,9 @@ This document extends the [AGENTS.md](/AGENTS.md).
         - In both cases, use the `LogRecorder` to capture logs and verify:
             - No SSH commands were used during test execution when testing on localhost.
             - SSH commands were used during test execution when testing on an SSH jumphost.
+    - Exception: The `Example_S3*_test.go` only contain the localhost example for now.
+        - The S3 test types need the `aws` CLI and the credential env vars on the jumphost. The jumphost pod created by `SetupSSHServerInKind` does not provide them and installing tools in containers is avoided (see [AGENTS.md](/AGENTS.md)).
+        - The `commandexecutors3` package has to be tested using a container image which already includes the `aws` CLI. Once `SetupSSHServerInKind` uses such an image the SSH examples have to be added and this exception removed.
 - For tests requiring a jumphost emulation a SSH server is started inside the kind cluster:
     - The `SetupSSHServerInKind` sets up the SSH server pod and ensures the needed tools are installed.
         - `kubectl` is a mandatory tool and has to be available in the default `PATH` when logged in via SSH.
@@ -174,6 +213,7 @@ This document extends the [AGENTS.md](/AGENTS.md).
         - Do not perform the `kubectl` installation in `TestSetupSSHServerInKind`, as it is part of `SetupSSHServerInKind`
         - Validate kubectl by running `kubectl get ns` and verifying the output contains the expected namespace.
     - `KinD` related tests can't run over SSH as the pod in the cluster does not see the docker socket nor anything else to check for `KinD` functionality.
+- S3 related tests start a MinIO server in a container using `StartMinioForTest` (see `s3_setup_test.go`), which also sets the credential env vars for the test.
 
 ## Documentation
 

@@ -35,6 +35,9 @@ type TestCase struct {
 	TargetHost            string `yaml:"target_host" json:"target_host"`
 	TargetUser            string `yaml:"target_user" json:"target_user"`
 	TargetPort            int    `yaml:"target_port" json:"target_port"`
+	Endpoint              string `yaml:"endpoint,omitempty"`
+	Bucket                string `yaml:"bucket,omitempty"`
+	ObjectKey             string `yaml:"object_key,omitempty"`
 	RunbookLinks          any    `yaml:"runbook_links,omitempty"`
 	HintsForInvestigation string `yaml:"hints_for_investigation,omitempty"`
 

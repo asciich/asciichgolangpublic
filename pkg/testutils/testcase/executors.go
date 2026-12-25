@@ -21,6 +21,9 @@ func LoadExecuctors() ([]testutilsinterfaces.TestCaseExecutor, error) {
 		&TestCaseExecutorKubernetesDeploymentExists{},
 		&TestCaseExecutorKubernetesCronJobExists{},
 		&TestCaseExecutorKubernetesValidateSshKeyInSecret{},
+		&TestCaseExecutorS3BucketExists{},
+		&TestCaseExecutorS3ObjectExists{},
+		&TestCaseExecutorS3CreateMultipartUpload{},
 	}, nil
 }
 

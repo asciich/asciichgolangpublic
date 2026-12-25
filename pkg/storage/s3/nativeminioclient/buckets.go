@@ -59,7 +59,7 @@ func BucketExists(ctx context.Context, client *minio.Client, bucketName string) 
 
 	exists, err := client.BucketExists(ctx, bucketName)
 	if err != nil {
-		return false, tracederrors.TracedErrorf("Failed to evaluate if bucket '%s' exists.", bucketName)
+		return false, tracederrors.TracedErrorf("Failed to evaluate if bucket '%s' exists: %w", bucketName, err)
 	}
 
 	if exists {
