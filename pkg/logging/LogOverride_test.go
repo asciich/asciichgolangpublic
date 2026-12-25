@@ -2,12 +2,14 @@ package logging_test
 
 import (
 	"context"
+	"runtime"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/asciich/asciichgolangpublic/pkg/changesummary"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
+	"github.com/asciich/asciichgolangpublic/pkg/shellutils/terminalcolors"
 )
 
 func Test_OverrideLogGoodf(t *testing.T) {
@@ -150,5 +152,34 @@ func Test_LogByChangeSummaryf(t *testing.T) {
 		logging.LogByChangeSummaryf(nil, "count: %d", 2)
 
 		require.Equal(t, []string{"count: 2"}, *emitted)
+	})
+}
+
+func Test_LogByChangeSummary(t *testing.T) {
+	t.Run("unchanged change summary is logged as info", func(t *testing.T) {
+		emitted := captureLog(t)
+
+		changeSummary := changesummary.NewChangeSummary()
+		logging.LogByChangeSummary(changeSummary, "nothing changed")
+
+		require.Equal(t, []string{"nothing changed"}, *emitted)
+	})
+
+	t.Run("changed change summary is logged as changed", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("Color is not implemented on Windows.")
+		}
+
+		emitted := captureLog(t)
+
+		changeSummary := changesummary.NewChangeSummary()
+		changeSummary.IncrementNumberOfChanges()
+		logging.LogByChangeSummary(changeSummary, "a change was performed")
+
+		require.Equal(
+			t,
+			[]string{terminalcolors.CODE_MANGENTA + "a change was performed" + terminalcolors.CODE_NO_COLOR},
+			*emitted,
+		)
 	})
 }
