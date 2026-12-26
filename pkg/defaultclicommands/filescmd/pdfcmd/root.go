@@ -15,12 +15,13 @@ func NewPdfCmd() *cobra.Command {
 		Long: short + `
 
 Usage:
-    ` + os.Args[0] + ` files pdf <pdf2text> [flags]
+    ` + os.Args[0] + ` files pdf <check-contains-no-phone-numbers|concat|contains-phonenumber|pdf2text> [flags]
 `,
 	}
 
 	cmd.AddCommand(
 		NewCheckContainsNoPhoneNumbersCmd(),
+		NewConcatCmd(),
 		NewContainsPhoneNumberCmd(),
 		NewPdf2TextCmd(),
 	)
