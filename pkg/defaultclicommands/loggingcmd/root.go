@@ -1,9 +1,11 @@
 package loggingcmd
 
 import (
+	"os"
+
 	"github.com/spf13/cobra"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/loggingcmd/loggingexamplescmd"
-	"os"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/loggingcmd/logreceivercmd"
 )
 
 func NewLoggingCmd() *cobra.Command {
@@ -18,7 +20,10 @@ Usage:
     ` + os.Args[0] + ` logging logging`,
 	}
 
-	cmd.AddCommand(loggingexamplescmd.NewLoggingExamplesCmd())
+	cmd.AddCommand(
+		loggingexamplescmd.NewLoggingExamplesCmd(),
+		logreceivercmd.NewLogReceiverCmd(),
+	)
 
 	return cmd
 }
