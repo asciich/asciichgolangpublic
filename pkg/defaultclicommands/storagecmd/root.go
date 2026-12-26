@@ -7,6 +7,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/storagecmd/diskimagecmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/storagecmd/s3cmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/storagecmd/smartcmd"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/storagecmd/synologycmd"
 )
 
 func NewStorageCmd() *cobra.Command {
@@ -25,6 +26,7 @@ Usage:
 		diskimagecmd.NewDiskImageCmd(),
 		s3cmd.NewS3Cmd(),
 		smartcmd.NewSmartCmd(),
+		synologycmd.NewSynologyCmd(),
 
 		NewSpeedTestCmd(),
 		NewSyncCmd(),
