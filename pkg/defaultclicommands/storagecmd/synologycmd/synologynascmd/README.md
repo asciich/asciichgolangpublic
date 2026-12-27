@@ -25,9 +25,21 @@ Flags of the `nas` command which are inherited by all subcommands:
 
 ## Commands
 
-### `nas get-version`
+All commands which print a value print only the value to stdout, so the output can be used in scripts.
 
-Prints the currently running version of the NAS to stdout.
+| Command | Prints | Account |
+|---|---|---|
+| `nas get-version` | The currently running version. | any |
+| `nas get-model-name` | The model name, e.g. `DS920+`. | any |
+| `nas get-serial-number` | The serial number. | any |
+| `nas get-uptime-seconds` | The seconds since the last boot as whole number. | any |
+| `nas get-server-name` | The server name (host name). | administrator (expected) |
+| `nas get-available-version` | The version of the available update. Nothing if no update is available. | administrator |
+| `nas is-update-available` | `true` or `false`. | administrator |
+
+"any" means an account which is not an administrator is sufficient.
+
+### Examples
 
 ```bash
 export SYNOLOGY_NAS_USERNAME=admin
@@ -35,6 +47,10 @@ export SYNOLOGY_NAS_PASSWORD=secret
 export SYNOLOGY_NAS_HOST=192.168.1.10
 
 asciichgolangpublic storage synology nas get-version --insecure
+asciichgolangpublic storage synology nas get-model-name --insecure
+asciichgolangpublic storage synology nas get-serial-number --insecure
+asciichgolangpublic storage synology nas get-server-name --insecure
+asciichgolangpublic storage synology nas get-uptime-seconds --insecure
 ```
 
 Pin the session type to skip the detection:
@@ -43,25 +59,16 @@ Pin the session type to skip the detection:
 asciichgolangpublic storage synology nas get-version --insecure --session Core
 ```
 
-### `nas get-available-version`
-
-Prints the version of the available update to stdout. If no update is available nothing is printed.
-
-```bash
-asciichgolangpublic storage synology nas get-available-version --insecure
-```
-
-### `nas is-update-available`
-
-Prints `true` to stdout if an update is available and `false` otherwise. Nothing else is printed to stdout, so the output can be used in scripts.
+Use the output in a script:
 
 ```bash
 if [ "$(asciichgolangpublic storage synology nas is-update-available --insecure)" = "true" ]; then
     echo "Update available"
 fi
-```
 
-Checking for updates requires an account with administrator privileges.
+uptime_days=$(( $(asciichgolangpublic storage synology nas get-uptime-seconds --insecure) / 86400 ))
+echo "The NAS is running for ${uptime_days} days."
+```
 
 ## Specifications
 

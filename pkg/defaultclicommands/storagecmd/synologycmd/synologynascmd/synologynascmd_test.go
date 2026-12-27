@@ -11,6 +11,17 @@ import (
 // The flags every subcommand connecting to the NAS must inherit.
 var connectionFlags = []string{"insecure", "session"}
 
+// The names of all subcommands in alphabetical order.
+var subcommandNames = []string{
+	"get-available-version",
+	"get-model-name",
+	"get-serial-number",
+	"get-server-name",
+	"get-uptime-seconds",
+	"get-version",
+	"is-update-available",
+}
+
 func Test_NewNasCmd_Subcommands(t *testing.T) {
 	cmd := synologynascmd.NewNasCmd()
 
@@ -22,7 +33,7 @@ func Test_NewNasCmd_Subcommands(t *testing.T) {
 	}
 	sort.Strings(names)
 
-	require.EqualValues(t, []string{"get-available-version", "get-version", "is-update-available"}, names)
+	require.EqualValues(t, subcommandNames, names)
 }
 
 func Test_NewNasCmd_ConnectionFlags(t *testing.T) {
@@ -59,11 +70,12 @@ func Test_NewNasCmd_ConnectionFlags(t *testing.T) {
 	})
 
 	t.Run("every subcommand accepts the connection flags", func(t *testing.T) {
-		for _, name := range []string{"get-version", "get-available-version", "is-update-available"} {
+		for _, name := range subcommandNames {
 			cmd := synologynascmd.NewNasCmd()
 
 			subCommand, _, err := cmd.Find([]string{name})
 			require.NoError(t, err)
+			require.EqualValues(t, name, subCommand.Name())
 
 			err = subCommand.ParseFlags([]string{"--insecure", "--session", "Core"})
 			require.NoError(t, err, "subcommand '%s'", name)

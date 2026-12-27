@@ -2,7 +2,6 @@ package nativesynologynasutils
 
 import (
 	"context"
-	"net/url"
 
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/storage/synologyutils/synologynasutils/synologynasutilsoptions"
@@ -17,40 +16,20 @@ import (
 // The options can be nil. Then the defaults are used.
 //
 // A session is opened for the call and closed again before the function returns.
+// An account which is not an administrator is sufficient.
 // No root privileges are required.
 func GetVersionAsString(ctx context.Context, options *synologynasutilsoptions.ConnectionOptions) (string, error) {
-	settings, err := getConnectionSettings(ctx, options)
-	if err != nil {
-		return "", err
-	}
-
-	logging.LogInfoByCtxf(ctx, "Get version of Synology NAS '%s' started.", settings.baseUrl.Redacted())
-
-	session, err := login(ctx, settings)
-	if err != nil {
-		return "", err
-	}
-	defer logout(ctx, settings, session)
-
-	form := url.Values{}
-	form.Set("api", "SYNO.DSM.Info")
-	form.Set("version", "2")
-	form.Set("method", "getinfo")
-	form.Set("_sid", session.sid)
-
-	info, err := callApi[struct {
-		VersionString string `json:"version_string"`
-	}](ctx, settings, "entry.cgi", form)
+	info, err := readDsmInfo(ctx, options)
 	if err != nil {
 		return "", err
 	}
 
 	ret := info.VersionString
 	if ret == "" {
-		return "", tracederrors.TracedErrorf("Synology NAS '%s' returned an empty version string.", settings.baseUrl.Redacted())
+		return "", tracederrors.TracedErrorf("Synology NAS '%s' returned an empty version string.", info.source)
 	}
 
-	logging.LogInfoByCtxf(ctx, "Get version of Synology NAS '%s' finished. Version is '%s'.", settings.baseUrl.Redacted(), ret)
+	logging.LogInfoByCtxf(ctx, "Get version of Synology NAS '%s' finished. Version is '%s'.", info.source, ret)
 
 	return ret, nil
 }

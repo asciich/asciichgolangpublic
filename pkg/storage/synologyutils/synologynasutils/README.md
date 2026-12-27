@@ -33,11 +33,17 @@ The NAS logs the rejected attempt as failed sign-in. For jobs which run often se
 
 ## Functions
 
-- `GetVersionAsString`: Returns the currently running version, e.g. `DSM 7.2.1-69057 Update 5`.
-- `GetAvailableVersionAsString`: Returns the version of the available update. Returns an empty string if no update is available.
-- `IsUpdateAvailable`: Returns `true` if an update is available.
+| Function | Returns | Account |
+|---|---|---|
+| `GetVersionAsString` | The currently running version, e.g. `DSM 7.2.1-69057 Update 5`. | any |
+| `GetModelName` | The model name, e.g. `DS920+`. | any |
+| `GetSerialNumber` | The serial number. | any |
+| `GetUptimeSeconds` | The seconds since the last boot (`int64`). | any |
+| `GetServerName` | The server name (host name), e.g. `DiskStation`. | administrator (expected) |
+| `GetAvailableVersionAsString` | The version of the available update. An empty string if no update is available. | administrator |
+| `IsUpdateAvailable` | `true` if an update is available. | administrator |
 
-Checking for updates (`GetAvailableVersionAsString` and `IsUpdateAvailable`) requires an account with administrator privileges.
+"any" means an account which is not an administrator is sufficient.
 
 Failed API calls return the numeric DSM error code together with a readable description.
 
@@ -51,7 +57,7 @@ import (
     "github.com/asciich/asciichgolangpublic/pkg/storage/synologyutils/synologynasutils/synologynasutilsoptions"
 )
 
-func printVersions(ctx context.Context) error {
+func printInfos(ctx context.Context) error {
     options := &synologynasutilsoptions.ConnectionOptions{
         Insecure: true, // Only needed for self-signed certificates. Can also be set using SYNOLOGY_NAS_INSECURE=true
         Session:  synologynasutilsoptions.SessionCore, // Optional. Can also be set using SYNOLOGY_NAS_SESSION=Core
@@ -63,6 +69,13 @@ func printVersions(ctx context.Context) error {
     }
 
     println(version)
+
+    uptimeSeconds, err := synologynasutils.GetUptimeSeconds(ctx, options)
+    if err != nil {
+        return err
+    }
+
+    println("Uptime in seconds:", uptimeSeconds)
 
     updateAvailable, err := synologynasutils.IsUpdateAvailable(ctx, options)
     if err != nil {
@@ -87,6 +100,10 @@ func printVersions(ctx context.Context) error {
 - [Example_GetVersionAsString_test.go](Example_GetVersionAsString_test.go)
 - [Example_GetAvailableVersionAsString_test.go](Example_GetAvailableVersionAsString_test.go)
 - [Example_IsUpdateAvailable_test.go](Example_IsUpdateAvailable_test.go)
+- [Example_GetServerName_test.go](Example_GetServerName_test.go)
+- [Example_GetSerialNumber_test.go](Example_GetSerialNumber_test.go)
+- [Example_GetModelName_test.go](Example_GetModelName_test.go)
+- [Example_GetUptimeSeconds_test.go](Example_GetUptimeSeconds_test.go)
 
 ## Specifications
 
