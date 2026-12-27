@@ -14,10 +14,27 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - An empty env var means `false`. A value which is not a boolean is an error.
     - A warning is logged whenever the verification is skipped.
     - If the certificate verification fails while insecure mode is off, the error explains how to enable insecure mode.
+- The env var `SYNOLOGY_NAS_SESSION` pins the session type used to log in.
+    - Equivalent to the option `Session` of `synologynasutilsoptions.ConnectionOptions`. The option has precedence over the env var.
+    - Valid values are `Core` and `FileStation` (case-insensitive). Any other value is an error which is returned before the first request.
+    - A pinned session type is never replaced by another one.
+- If no session type is pinned it is detected automatically:
+    - `Core` is tried first. It is accepted for administrators.
+    - If the NAS rejects it with the error code `402` (permission denied) `FileStation` is tried. It is accepted for accounts which are not administrators.
+    - Every other error code stops immediately without trying another session type, e.g. `400` (wrong password) or `401` (account disabled).
+    - The session type which worked is logged and also used for the logout.
+    - Every rejected attempt is logged by the NAS as failed sign-in. The log message of the fallback names the way to pin the session type.
 - Every function which connects to the NAS takes the `*synologynasutilsoptions.ConnectionOptions` as last parameter. The options can be `nil`.
 - The `GetVersionAsString(ctx context.Context, options *synologynasutilsoptions.ConnectionOptions) (string, error)` reads the currently running version and returns it as string. 
+- The `GetAvailableVersionAsString(ctx context.Context, options *synologynasutilsoptions.ConnectionOptions) (string, error)` returns the version of the available update as string.
+    - If no update is available an empty string and no error is returned.
+    - If the NAS reports an available update without a version an error is returned.
+- The `IsUpdateAvailable(ctx context.Context, options *synologynasutilsoptions.ConnectionOptions) (bool, error)` returns `true` if an update is available and `false` otherwise.
+- The update check uses the DSM API `SYNO.Core.Upgrade.Server` with the method `check`.
+    - This API requires an account with administrator privileges. Without them the NAS answers with the error code `105`, which is returned as error.
+- An unsuccessful API call is returned as error containing the numeric error code and a readable description of it.
+    - Unknown codes are described as unknown, the numeric code is still part of the message.
 - The connection is established using the Synology DSM Web API:
     - `SYNOLOGY_NAS_HOST` is parsed using `urlsutils`. Defaults are scheme `https`, port `5001` and host `diskstation`.
     - Credentials are sent in the request body and are never logged.
     - The session opened for a function call is closed again when the function returns.
-    - The login uses the session type `FileStation`. The DSM desktop session type `Core` is rejected with the error code `402` for accounts which are not administrators. This way a dedicated non-admin user can be used.

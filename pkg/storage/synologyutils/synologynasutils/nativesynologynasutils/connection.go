@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/storage/synologyutils/synologynasutils/synologynasutilsoptions"
@@ -27,6 +28,10 @@ const (
 
 	// Environment variable to skip the TLS certificate verification. Set to "true" to enable.
 	ENV_VAR_INSECURE = "SYNOLOGY_NAS_INSECURE"
+
+	// Environment variable containing the session type used to log in ("Core" or "FileStation").
+	// If not set the session type is detected automatically.
+	ENV_VAR_SESSION = "SYNOLOGY_NAS_SESSION"
 )
 
 // Returns the options used to parse the NAS URL.
@@ -46,6 +51,46 @@ type connectionSettings struct {
 	username string
 	password string
 	client   *http.Client
+
+	// The session type to log in with. Empty if the session type is detected automatically.
+	pinnedSession string
+}
+
+// Returns the known session types in the order they are tried if the session type is detected automatically.
+func getSessionNames() []string {
+	return []string{
+		synologynasutilsoptions.SessionCore,
+		synologynasutilsoptions.SessionFileStation,
+	}
+}
+
+// Returns the session type to log in with or an empty string if it is detected automatically.
+//
+// The option has precedence over the environment variable ENV_VAR_SESSION.
+func getPinnedSession(options *synologynasutilsoptions.ConnectionOptions) (string, error) {
+	value := ""
+	source := "option 'Session' (CLI flag '--session')"
+
+	if options != nil {
+		value = options.Session
+	}
+
+	if value == "" {
+		value = os.Getenv(ENV_VAR_SESSION)
+		source = "environment variable '" + ENV_VAR_SESSION + "'"
+	}
+
+	if value == "" {
+		return "", nil
+	}
+
+	for _, sessionName := range getSessionNames() {
+		if strings.EqualFold(value, sessionName) {
+			return sessionName, nil
+		}
+	}
+
+	return "", tracederrors.TracedErrorf("The session type '%s' set by the %s is invalid. Valid session types are: '%s'.", value, source, strings.Join(getSessionNames(), "', '"))
 }
 
 // Returns true if the TLS certificate verification has to be skipped.
@@ -108,17 +153,28 @@ func getConnectionSettings(ctx context.Context, options *synologynasutilsoptions
 		return nil, err
 	}
 
+	pinnedSession, err := getPinnedSession(options)
+	if err != nil {
+		return nil, err
+	}
+
 	if insecure {
 		logging.LogInfoByCtxf(ctx, "WARNING: TLS certificate verification for Synology NAS '%s' is disabled. The connection is vulnerable to man-in-the-middle attacks.", baseUrl.Redacted())
 	}
 
-	logging.LogInfoByCtxf(ctx, "Synology NAS connection settings loaded. URL='%s' username='%s' insecure='%t'.", baseUrl.Redacted(), username, insecure)
+	sessionInfo := pinnedSession
+	if sessionInfo == "" {
+		sessionInfo = "auto"
+	}
+
+	logging.LogInfoByCtxf(ctx, "Synology NAS connection settings loaded. URL='%s' username='%s' insecure='%t' session='%s'.", baseUrl.Redacted(), username, insecure, sessionInfo)
 
 	ret := &connectionSettings{
-		baseUrl:  baseUrl,
-		username: username,
-		password: password,
-		client:   newHttpClient(insecure),
+		baseUrl:       baseUrl,
+		username:      username,
+		password:      password,
+		client:        newHttpClient(insecure),
+		pinnedSession: pinnedSession,
 	}
 
 	return ret, nil

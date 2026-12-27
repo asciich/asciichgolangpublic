@@ -18,3 +18,28 @@ import (
 func GetVersionAsString(ctx context.Context, options *synologynasutilsoptions.ConnectionOptions) (string, error) {
 	return nativesynologynasutils.GetVersionAsString(ctx, options)
 }
+
+// Returns the version of the update which is available for the Synology NAS (e.g. "DSM 7.2.2-72806").
+// If no update is available an empty string is returned and no error.
+//
+// The connection is configured the same way as for GetVersionAsString.
+// The options can be nil. Then the defaults are used.
+//
+// Checking for updates may require an account with administrator privileges.
+//
+// This function delegates to the native implementation.
+func GetAvailableVersionAsString(ctx context.Context, options *synologynasutilsoptions.ConnectionOptions) (string, error) {
+	return nativesynologynasutils.GetAvailableVersionAsString(ctx, options)
+}
+
+// Returns true if an update is available for the Synology NAS.
+//
+// The connection is configured the same way as for GetVersionAsString.
+// The options can be nil. Then the defaults are used.
+//
+// Checking for updates may require an account with administrator privileges.
+//
+// This function delegates to the native implementation.
+func IsUpdateAvailable(ctx context.Context, options *synologynasutilsoptions.ConnectionOptions) (bool, error) {
+	return nativesynologynasutils.IsUpdateAvailable(ctx, options)
+}
