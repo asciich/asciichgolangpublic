@@ -30,6 +30,10 @@ The native import may fail on newer PDFs (PDF 1.5+ with compressed object stream
 - Use `nativepdfutils.Concat` directly to use the native implementation only (no fallback).
 - Use `commandexecutorpdfutils.Concat` to use Ghostscript only. It works with every command executor, including remote hosts.
 
+## Tests
+
+The tests which use Ghostscript (`gs`) are skipped in the Github CI. This applies to the `commandexecutorpdfutils` implementations and to the test creating a PDF 1.5 file using `gs`. All other tests, including the native implementation, run in every CI.
+
 ## Examples
 
 - [Example_pdf2text_test.go](Example_pdf2text_test.go)
