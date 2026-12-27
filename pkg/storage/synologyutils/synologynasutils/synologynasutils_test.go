@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -19,12 +20,63 @@ const (
 	testSid      = "test-session-id"
 	testVersion  = "DSM 7.2.1-69057 Update 5"
 
-	// The only session type the fake NAS accepts. Like a real NAS does for accounts which are not administrators.
-	testSession = "FileStation"
+	// The session type the fake NAS accepts by default. Like a real NAS does for accounts which are not administrators.
+	testSession = synologynasutilsoptions.SessionFileStation
+
+	// The response of the update check of the fake NAS if nothing else is requested.
+	defaultUpdateResponse = `{"success":true,"data":{"update":{"available":false}}}`
 )
 
-// Returns the handler of a fake DSM Web API serving only the endpoints needed to read the version.
-func newFakeNasHandler(loggedOut *atomic.Bool) http.Handler {
+// Records the session types of all login attempts of a fake NAS.
+type loginAttempts struct {
+	mutex    sync.Mutex
+	sessions []string
+}
+
+func (l *loginAttempts) add(session string) {
+	if l == nil {
+		return
+	}
+
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+
+	l.sessions = append(l.sessions, session)
+}
+
+// Returns a copy of the session types of all login attempts in the order they happened.
+func (l *loginAttempts) get() []string {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+
+	ret := []string{}
+	ret = append(ret, l.sessions...)
+
+	return ret
+}
+
+// Configuration of a fake NAS.
+type fakeNasConfig struct {
+	// The only session type accepted for logins. Every other one is rejected with the error code 402.
+	allowedSession string
+
+	// The response to every update check. If empty defaultUpdateResponse is used.
+	updateResponse string
+
+	// Is set to true if a logout with the allowed session type and the right session id happened.
+	loggedOut *atomic.Bool
+
+	// Optional. Records the session types of all login attempts.
+	attempts *loginAttempts
+}
+
+// Returns the handler of a fake DSM Web API serving only the endpoints needed to read the version and to check for updates.
+func newFakeNasHandler(config *fakeNasConfig) http.Handler {
+	updateResponse := config.updateResponse
+	if updateResponse == "" {
+		updateResponse = defaultUpdateResponse
+	}
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/webapi/auth.cgi", func(w http.ResponseWriter, r *http.Request) {
@@ -36,21 +88,23 @@ func newFakeNasHandler(loggedOut *atomic.Bool) http.Handler {
 
 		switch r.PostForm.Get("method") {
 		case "login":
+			config.attempts.add(r.PostForm.Get("session"))
+
 			if r.PostForm.Get("account") != testUsername || r.PostForm.Get("passwd") != testPassword {
 				fmt.Fprint(w, `{"success":false,"error":{"code":400}}`)
 				return
 			}
 
-			// Permission denied for every session type except the one allowed for non-admin accounts (e.g. 'Core').
-			if r.PostForm.Get("session") != testSession {
+			// Permission denied for every session type except the allowed one.
+			if r.PostForm.Get("session") != config.allowedSession {
 				fmt.Fprint(w, `{"success":false,"error":{"code":402}}`)
 				return
 			}
 
 			fmt.Fprintf(w, `{"success":true,"data":{"sid":"%s"}}`, testSid)
 		case "logout":
-			if r.PostForm.Get("_sid") == testSid && r.PostForm.Get("session") == testSession {
-				loggedOut.Store(true)
+			if r.PostForm.Get("_sid") == testSid && r.PostForm.Get("session") == config.allowedSession {
+				config.loggedOut.Store(true)
 			}
 
 			fmt.Fprint(w, `{"success":true}`)
@@ -71,37 +125,61 @@ func newFakeNasHandler(loggedOut *atomic.Bool) http.Handler {
 			return
 		}
 
-		if r.PostForm.Get("api") != "SYNO.DSM.Info" || r.PostForm.Get("method") != "getinfo" {
-			http.Error(w, "unknown api", http.StatusBadRequest)
-			return
-		}
+		api := r.PostForm.Get("api")
+		method := r.PostForm.Get("method")
 
-		fmt.Fprintf(w, `{"success":true,"data":{"model":"DS920+","version":"69057","version_string":"%s"}}`, testVersion)
+		switch {
+		case api == "SYNO.DSM.Info" && method == "getinfo":
+			fmt.Fprintf(w, `{"success":true,"data":{"model":"DS920+","version":"69057","version_string":"%s"}}`, testVersion)
+		case api == "SYNO.Core.Upgrade.Server" && method == "check":
+			fmt.Fprint(w, updateResponse)
+		default:
+			http.Error(w, "unknown api", http.StatusBadRequest)
+		}
 	})
 
 	return mux
 }
 
-// Starts a fake NAS using plain HTTP.
+// Starts a fake NAS using plain HTTP with the given configuration.
+func newFakeNasWithConfig(config *fakeNasConfig) *httptest.Server {
+	return httptest.NewServer(newFakeNasHandler(config))
+}
+
+// Starts a fake NAS using plain HTTP which only accepts the session type of non-admin accounts. No update is available.
 func newFakeNas(loggedOut *atomic.Bool) *httptest.Server {
-	return httptest.NewServer(newFakeNasHandler(loggedOut))
+	return newFakeNasWithUpdateResponse(loggedOut, defaultUpdateResponse)
+}
+
+// Starts a fake NAS using plain HTTP which only accepts the session type of non-admin accounts
+// and answers every update check with the given response.
+func newFakeNasWithUpdateResponse(loggedOut *atomic.Bool, updateResponse string) *httptest.Server {
+	return newFakeNasWithConfig(&fakeNasConfig{
+		allowedSession: testSession,
+		updateResponse: updateResponse,
+		loggedOut:      loggedOut,
+	})
 }
 
 // Starts a fake NAS using HTTPS with a certificate which is not trusted by the client.
 func newFakeTlsNas(loggedOut *atomic.Bool) *httptest.Server {
-	return httptest.NewTLSServer(newFakeNasHandler(loggedOut))
+	return httptest.NewTLSServer(newFakeNasHandler(&fakeNasConfig{
+		allowedSession: testSession,
+		loggedOut:      loggedOut,
+	}))
 }
 
-// Sets all environment variables. Always setting the insecure variable keeps the tests independent of the environment they run in.
+// Sets all environment variables. Always setting the optional ones keeps the tests independent of the environment they run in.
 func setEnv(t *testing.T, username string, password string, host string, insecure string) {
 	t.Setenv("SYNOLOGY_NAS_USERNAME", username)
 	t.Setenv("SYNOLOGY_NAS_PASSWORD", password)
 	t.Setenv("SYNOLOGY_NAS_HOST", host)
 	t.Setenv("SYNOLOGY_NAS_INSECURE", insecure)
+	t.Setenv("SYNOLOGY_NAS_SESSION", "")
 }
 
 func TestGetVersionAsString(t *testing.T) {
-	t.Run("returns the version using the session type allowed for non-admin accounts", func(t *testing.T) {
+	t.Run("returns the version for a non-admin account (falls back to the FileStation session)", func(t *testing.T) {
 		var loggedOut atomic.Bool
 		server := newFakeNas(&loggedOut)
 		defer server.Close()

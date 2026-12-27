@@ -14,8 +14,32 @@ The connection is configured using environment variables:
 | `SYNOLOGY_NAS_PASSWORD` | yes | Password used to log in. |
 | `SYNOLOGY_NAS_HOST` | no | IP, hostname or URL of the NAS. Missing scheme defaults to `https`, missing port to `5001` and a missing host to `diskstation`. |
 | `SYNOLOGY_NAS_INSECURE` | no | Set to `true` to skip the TLS certificate verification. Needed for a self-signed certificate or a certificate not matching the IP/ hostname used. Equivalent to `ConnectionOptions.Insecure`. |
+| `SYNOLOGY_NAS_SESSION` | no | Session type used to log in: `Core` or `FileStation`. If not set it is detected automatically. Equivalent to `ConnectionOptions.Session`. |
 
 Skipping the TLS certificate verification makes the connection vulnerable to man-in-the-middle attacks. Only use it in networks you trust.
+
+### Session type
+
+DSM accepts different session types depending on the account:
+
+| Session type | Accepted for |
+|---|---|
+| `Core` | Administrators |
+| `FileStation` | Accounts which are not administrators |
+
+If no session type is set `Core` is tried first. If the NAS rejects it with the error code `402` (permission denied) `FileStation` is tried. Any other error stops immediately.
+
+The NAS logs the rejected attempt as failed sign-in. For jobs which run often set the session type to avoid it. A set session type is never replaced by another one.
+
+## Functions
+
+- `GetVersionAsString`: Returns the currently running version, e.g. `DSM 7.2.1-69057 Update 5`.
+- `GetAvailableVersionAsString`: Returns the version of the available update. Returns an empty string if no update is available.
+- `IsUpdateAvailable`: Returns `true` if an update is available.
+
+Checking for updates (`GetAvailableVersionAsString` and `IsUpdateAvailable`) requires an account with administrator privileges.
+
+Failed API calls return the numeric DSM error code together with a readable description.
 
 ## Usage
 
@@ -27,15 +51,32 @@ import (
     "github.com/asciich/asciichgolangpublic/pkg/storage/synologyutils/synologynasutils/synologynasutilsoptions"
 )
 
-func printVersion(ctx context.Context) error {
-    version, err := synologynasutils.GetVersionAsString(ctx, &synologynasutilsoptions.ConnectionOptions{
+func printVersions(ctx context.Context) error {
+    options := &synologynasutilsoptions.ConnectionOptions{
         Insecure: true, // Only needed for self-signed certificates. Can also be set using SYNOLOGY_NAS_INSECURE=true
-    })
+        Session:  synologynasutilsoptions.SessionCore, // Optional. Can also be set using SYNOLOGY_NAS_SESSION=Core
+    }
+
+    version, err := synologynasutils.GetVersionAsString(ctx, options)
     if err != nil {
         return err
     }
 
     println(version)
+
+    updateAvailable, err := synologynasutils.IsUpdateAvailable(ctx, options)
+    if err != nil {
+        return err
+    }
+
+    if updateAvailable {
+        availableVersion, err := synologynasutils.GetAvailableVersionAsString(ctx, options)
+        if err != nil {
+            return err
+        }
+
+        println("Update available:", availableVersion)
+    }
 
     return nil
 }
@@ -44,6 +85,8 @@ func printVersion(ctx context.Context) error {
 ## Examples
 
 - [Example_GetVersionAsString_test.go](Example_GetVersionAsString_test.go)
+- [Example_GetAvailableVersionAsString_test.go](Example_GetAvailableVersionAsString_test.go)
+- [Example_IsUpdateAvailable_test.go](Example_IsUpdateAvailable_test.go)
 
 ## Specifications
 

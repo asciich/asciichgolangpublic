@@ -1,42 +1,80 @@
 package synologynascmd_test
 
 import (
+	"sort"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/storagecmd/synologycmd/synologynascmd"
 )
 
-func Test_NewNasCmd_InsecureFlag(t *testing.T) {
-	t.Run("the nas command has the persistent insecure flag", func(t *testing.T) {
+// The flags every subcommand connecting to the NAS must inherit.
+var connectionFlags = []string{"insecure", "session"}
+
+func Test_NewNasCmd_Subcommands(t *testing.T) {
+	cmd := synologynascmd.NewNasCmd()
+
+	require.EqualValues(t, "nas", cmd.Name())
+
+	names := []string{}
+	for _, subCommand := range cmd.Commands() {
+		names = append(names, subCommand.Name())
+	}
+	sort.Strings(names)
+
+	require.EqualValues(t, []string{"get-available-version", "get-version", "is-update-available"}, names)
+}
+
+func Test_NewNasCmd_ConnectionFlags(t *testing.T) {
+	t.Run("the nas command has the persistent connection flags", func(t *testing.T) {
 		cmd := synologynascmd.NewNasCmd()
 
-		flag := cmd.PersistentFlags().Lookup("insecure")
-		require.NotNil(t, flag)
-		require.EqualValues(t, "false", flag.DefValue)
+		for _, name := range connectionFlags {
+			require.NotNil(t, cmd.PersistentFlags().Lookup(name), "flag '--%s' is missing", name)
+		}
 	})
 
-	t.Run("every subcommand inherits the insecure flag", func(t *testing.T) {
+	t.Run("insecure defaults to false", func(t *testing.T) {
+		cmd := synologynascmd.NewNasCmd()
+
+		require.EqualValues(t, "false", cmd.PersistentFlags().Lookup("insecure").DefValue)
+	})
+
+	t.Run("session defaults to empty which means automatic detection", func(t *testing.T) {
+		cmd := synologynascmd.NewNasCmd()
+
+		require.EqualValues(t, "", cmd.PersistentFlags().Lookup("session").DefValue)
+	})
+
+	t.Run("every subcommand inherits the connection flags", func(t *testing.T) {
 		cmd := synologynascmd.NewNasCmd()
 
 		require.NotEmpty(t, cmd.Commands())
 
 		for _, subCommand := range cmd.Commands() {
-			require.NotNil(t, subCommand.InheritedFlags().Lookup("insecure"), "subcommand '%s' does not inherit the flag '--insecure'", subCommand.Name())
+			for _, name := range connectionFlags {
+				require.NotNil(t, subCommand.InheritedFlags().Lookup(name), "subcommand '%s' does not inherit the flag '--%s'", subCommand.Name(), name)
+			}
 		}
 	})
 
-	t.Run("get-version accepts the insecure flag", func(t *testing.T) {
-		cmd := synologynascmd.NewNasCmd()
+	t.Run("every subcommand accepts the connection flags", func(t *testing.T) {
+		for _, name := range []string{"get-version", "get-available-version", "is-update-available"} {
+			cmd := synologynascmd.NewNasCmd()
 
-		subCommand, _, err := cmd.Find([]string{"get-version"})
-		require.NoError(t, err)
+			subCommand, _, err := cmd.Find([]string{name})
+			require.NoError(t, err)
 
-		err = subCommand.ParseFlags([]string{"--insecure"})
-		require.NoError(t, err)
+			err = subCommand.ParseFlags([]string{"--insecure", "--session", "Core"})
+			require.NoError(t, err, "subcommand '%s'", name)
 
-		value, err := subCommand.Flags().GetBool("insecure")
-		require.NoError(t, err)
-		require.True(t, value)
+			insecure, err := subCommand.Flags().GetBool("insecure")
+			require.NoError(t, err)
+			require.True(t, insecure, "subcommand '%s'", name)
+
+			session, err := subCommand.Flags().GetString("session")
+			require.NoError(t, err)
+			require.EqualValues(t, "Core", session, "subcommand '%s'", name)
+		}
 	})
 }
