@@ -18,13 +18,25 @@ const (
 	testUsername = "testuser"
 	testPassword = "testpassword"
 	testSid      = "test-session-id"
-	testVersion  = "DSM 7.2.1-69057 Update 5"
+
+	// The values reported by the fake NAS.
+	testVersion       = "DSM 7.2.1-69057 Update 5"
+	testModel         = "DS920+"
+	testSerial        = "TESTSERIAL123"
+	testUptimeSeconds = 3299114 // Must match the uptime in defaultInfoResponse.
+	testServerName    = "test-nas"
 
 	// The session type the fake NAS accepts by default. Like a real NAS does for accounts which are not administrators.
 	testSession = synologynasutilsoptions.SessionFileStation
 
 	// The response of the update check of the fake NAS if nothing else is requested.
 	defaultUpdateResponse = `{"success":true,"data":{"update":{"available":false}}}`
+
+	// The response of the DSM info (SYNO.DSM.Info getinfo) of the fake NAS if nothing else is requested.
+	defaultInfoResponse = `{"success":true,"data":{"model":"` + testModel + `","serial":"` + testSerial + `","uptime":3299114,"version":"69057","version_string":"` + testVersion + `"}}`
+
+	// The response of the network settings (SYNO.Core.Network get) of the fake NAS if nothing else is requested.
+	defaultNetworkResponse = `{"success":true,"data":{"server_name":"` + testServerName + `","dns_primary":"192.168.0.1"}}`
 )
 
 // Records the session types of all login attempts of a fake NAS.
@@ -63,6 +75,12 @@ type fakeNasConfig struct {
 	// The response to every update check. If empty defaultUpdateResponse is used.
 	updateResponse string
 
+	// The response to every DSM info request. If empty defaultInfoResponse is used.
+	infoResponse string
+
+	// The response to every network settings request. If empty defaultNetworkResponse is used.
+	networkResponse string
+
 	// Is set to true if a logout with the allowed session type and the right session id happened.
 	loggedOut *atomic.Bool
 
@@ -70,11 +88,21 @@ type fakeNasConfig struct {
 	attempts *loginAttempts
 }
 
-// Returns the handler of a fake DSM Web API serving only the endpoints needed to read the version and to check for updates.
+// Returns the handler of a fake DSM Web API serving only the endpoints needed by the tests.
 func newFakeNasHandler(config *fakeNasConfig) http.Handler {
 	updateResponse := config.updateResponse
 	if updateResponse == "" {
 		updateResponse = defaultUpdateResponse
+	}
+
+	infoResponse := config.infoResponse
+	if infoResponse == "" {
+		infoResponse = defaultInfoResponse
+	}
+
+	networkResponse := config.networkResponse
+	if networkResponse == "" {
+		networkResponse = defaultNetworkResponse
 	}
 
 	mux := http.NewServeMux()
@@ -130,7 +158,9 @@ func newFakeNasHandler(config *fakeNasConfig) http.Handler {
 
 		switch {
 		case api == "SYNO.DSM.Info" && method == "getinfo":
-			fmt.Fprintf(w, `{"success":true,"data":{"model":"DS920+","version":"69057","version_string":"%s"}}`, testVersion)
+			fmt.Fprint(w, infoResponse)
+		case api == "SYNO.Core.Network" && method == "get":
+			fmt.Fprint(w, networkResponse)
 		case api == "SYNO.Core.Upgrade.Server" && method == "check":
 			fmt.Fprint(w, updateResponse)
 		default:
@@ -158,6 +188,18 @@ func newFakeNasWithUpdateResponse(loggedOut *atomic.Bool, updateResponse string)
 		allowedSession: testSession,
 		updateResponse: updateResponse,
 		loggedOut:      loggedOut,
+	})
+}
+
+// Starts a fake NAS using plain HTTP which only accepts the session type of non-admin accounts
+// and answers every DSM info and network settings request with the given responses.
+// An empty response means the default response.
+func newFakeNasWithResponses(loggedOut *atomic.Bool, infoResponse string, networkResponse string) *httptest.Server {
+	return newFakeNasWithConfig(&fakeNasConfig{
+		allowedSession:  testSession,
+		infoResponse:    infoResponse,
+		networkResponse: networkResponse,
+		loggedOut:       loggedOut,
 	})
 }
 

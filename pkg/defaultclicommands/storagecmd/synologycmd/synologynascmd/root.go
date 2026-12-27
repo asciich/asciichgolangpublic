@@ -27,12 +27,16 @@ The connection is configured using environment variables:
                            Set it for jobs which run often, since every rejected attempt is logged by the NAS as failed sign-in.
 
 Usage:
-    ` + os.Args[0] + ` storage synology nas <get-version|get-available-version|is-update-available> [flags]
+    ` + os.Args[0] + ` storage synology nas <get-version|get-model-name|get-serial-number|get-server-name|get-uptime-seconds|get-available-version|is-update-available> [flags]
 `,
 	}
 
 	cmd.AddCommand(
 		NewGetAvailableVersionCmd(),
+		NewGetModelNameCmd(),
+		NewGetSerialNumberCmd(),
+		NewGetServerNameCmd(),
+		NewGetUptimeSecondsCmd(),
 		NewGetVersionCmd(),
 		NewIsUpdateAvailableCmd(),
 	)

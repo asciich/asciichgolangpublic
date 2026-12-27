@@ -32,6 +32,18 @@ This document extends the [AGENTS.md](/AGENTS.md).
 - The `IsUpdateAvailable(ctx context.Context, options *synologynasutilsoptions.ConnectionOptions) (bool, error)` returns `true` if an update is available and `false` otherwise.
 - The update check uses the DSM API `SYNO.Core.Upgrade.Server` with the method `check`.
     - This API requires an account with administrator privileges. Without them the NAS answers with the error code `105`, which is returned as error.
+- The system information functions return the value as reported by the NAS:
+    - `GetModelName(ctx, options) (string, error)` returns the model name, e.g. `DS920+`.
+    - `GetSerialNumber(ctx, options) (string, error)` returns the serial number. The serial number is never logged.
+    - `GetUptimeSeconds(ctx, options) (int64, error)` returns the seconds since the last boot.
+        - A missing, negative or non-numeric uptime is an error. An uptime of `0` is valid.
+    - `GetServerName(ctx, options) (string, error)` returns the server name (host name), e.g. `DiskStation`.
+    - An empty or missing value is an error. It is never returned as empty string.
+- `GetModelName`, `GetSerialNumber`, `GetUptimeSeconds` and `GetVersionAsString` use the DSM API `SYNO.DSM.Info` with the method `getinfo`.
+    - This API is readable by accounts which are not administrators.
+    - One call of a function opens one session and reads the API once.
+- `GetServerName` uses the DSM API `SYNO.Core.Network` with the method `get`.
+    - This API is expected to require an account with administrator privileges. Without them the NAS answers with the error code `105`, which is returned as error.
 - An unsuccessful API call is returned as error containing the numeric error code and a readable description of it.
     - Unknown codes are described as unknown, the numeric code is still part of the message.
 - The connection is established using the Synology DSM Web API:
