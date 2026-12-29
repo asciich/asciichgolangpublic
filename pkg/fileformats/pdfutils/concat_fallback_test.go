@@ -15,9 +15,11 @@ import (
 // convenience function. Depending on the gopdf version the native implementation handles them or the Ghostscript
 // fallback is used. In both cases the merged PDF must contain all documents.
 //
-// Ghostscript ('gs') must be installed to create the PDF 1.5 test file.
+// Ghostscript ('gs') must be installed to create the PDF 1.5 test file. This subtest is skipped in the Github CI.
 func Test_Concat_FallbackToGhostscript(t *testing.T) {
 	t.Run("PDF 1.5 with object streams is merged", func(t *testing.T) {
+		skipInGithubCiIfGhostscriptRequired(t, true)
+
 		ctx := context.Background()
 		tempDir := t.TempDir()
 

@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/filescmd/mp3cmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/filescmd/pdfcmd"
 )
 
@@ -22,6 +23,7 @@ Usage:
 	cmd.AddCommand(
 		NewListCmd(),
 		NewMkdirCmd(),
+		mp3cmd.NewMp3Cmd(),
 		pdfcmd.NewPdfCmd(),
 	)
 

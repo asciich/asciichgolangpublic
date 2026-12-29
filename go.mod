@@ -5,6 +5,7 @@ go 1.26
 require (
 	cloud.google.com/go/storage v1.43.0
 	github.com/ProtonMail/go-crypto v1.1.3
+	github.com/bogem/id3v2/v2 v2.1.4
 	github.com/containerd/errdefs v1.0.0
 	github.com/digitalocean/go-libvirt v0.0.0-20260814190004-1a83157e1858
 	github.com/diskfs/go-diskfs v1.4.0

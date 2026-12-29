@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorbashoo"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorexecoo"
+	"github.com/asciich/asciichgolangpublic/pkg/continuousintegration"
 	"github.com/asciich/asciichgolangpublic/pkg/fileformats/pdfutils"
 	"github.com/asciich/asciichgolangpublic/pkg/fileformats/pdfutils/commandexecutorpdfutils"
 	"github.com/asciich/asciichgolangpublic/pkg/fileformats/pdfutils/nativepdfutils"
@@ -18,6 +19,10 @@ import (
 type concatImplementation struct {
 	Name   string
 	Concat func(ctx context.Context, inputPaths []string, outputPath string) error
+
+	// RequiresGhostscript is true if the implementation always uses Ghostscript ('gs').
+	// The tests of such an implementation are skipped in the Github CI.
+	RequiresGhostscript bool
 }
 
 // getConcatImplementations returns all implementations of Concat.
@@ -37,13 +42,24 @@ func getConcatImplementations() []concatImplementation {
 			Concat: func(ctx context.Context, inputPaths []string, outputPath string) error {
 				return commandexecutorpdfutils.Concat(ctx, commandexecutorbashoo.Bash(), inputPaths, outputPath)
 			},
+			RequiresGhostscript: true,
 		},
 		{
 			Name: "commandexecutorpdfutils_exec",
 			Concat: func(ctx context.Context, inputPaths []string, outputPath string) error {
 				return commandexecutorpdfutils.Concat(ctx, commandexecutorexecoo.Exec(), inputPaths, outputPath)
 			},
+			RequiresGhostscript: true,
 		},
+	}
+}
+
+// skipInGithubCiIfGhostscriptRequired skips the test in the Github CI if the test uses Ghostscript ('gs').
+func skipInGithubCiIfGhostscriptRequired(t *testing.T, requiresGhostscript bool) {
+	t.Helper()
+
+	if requiresGhostscript {
+		continuousintegration.SkipInGithubCi(t, "Skipped in Github CI: requires Ghostscript ('gs').")
 	}
 }
 
@@ -60,6 +76,8 @@ func writeConcatTestPdf(t *testing.T, dir string, fileName string, text string) 
 func Test_Concat(t *testing.T) {
 	for _, impl := range getConcatImplementations() {
 		t.Run(impl.Name+"_single file", func(t *testing.T) {
+			skipInGithubCiIfGhostscriptRequired(t, impl.RequiresGhostscript)
+
 			ctx := context.Background()
 			tempDir := t.TempDir()
 
@@ -74,6 +92,8 @@ func Test_Concat(t *testing.T) {
 		})
 
 		t.Run(impl.Name+"_two files keep the order", func(t *testing.T) {
+			skipInGithubCiIfGhostscriptRequired(t, impl.RequiresGhostscript)
+
 			ctx := context.Background()
 			tempDir := t.TempDir()
 
@@ -91,6 +111,8 @@ func Test_Concat(t *testing.T) {
 		})
 
 		t.Run(impl.Name+"_reversed order is respected", func(t *testing.T) {
+			skipInGithubCiIfGhostscriptRequired(t, impl.RequiresGhostscript)
+
 			ctx := context.Background()
 			tempDir := t.TempDir()
 
@@ -108,6 +130,8 @@ func Test_Concat(t *testing.T) {
 		})
 
 		t.Run(impl.Name+"_existing output is overwritten", func(t *testing.T) {
+			skipInGithubCiIfGhostscriptRequired(t, impl.RequiresGhostscript)
+
 			ctx := context.Background()
 			tempDir := t.TempDir()
 
@@ -128,6 +152,8 @@ func Test_Concat(t *testing.T) {
 
 func Test_Concat_InvalidInput(t *testing.T) {
 	for _, impl := range getConcatImplementations() {
+		// The following tests are rejected by the shared parameter validation before Ghostscript is called.
+		// They run without Ghostscript.
 		t.Run(impl.Name+"_nil input paths", func(t *testing.T) {
 			output := filepath.Join(t.TempDir(), "output.pdf")
 
@@ -161,7 +187,11 @@ func Test_Concat_InvalidInput(t *testing.T) {
 			require.Error(t, impl.Concat(context.Background(), []string{first}, first))
 		})
 
+		// This case reaches Ghostscript for the commandexecutor implementations.
+		// Without Ghostscript the error would come from the missing tool and not from the missing input file.
 		t.Run(impl.Name+"_not existing input file", func(t *testing.T) {
+			skipInGithubCiIfGhostscriptRequired(t, impl.RequiresGhostscript)
+
 			tempDir := t.TempDir()
 			missing := filepath.Join(tempDir, "does-not-exist.pdf")
 

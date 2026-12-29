@@ -120,7 +120,18 @@ func RunCommand(ctx context.Context, options *parameteroptions.RunCommandOptions
 		defer stdin.Close()
 	}
 
-	cmd.Start()
+	// A failing start (e.g. executable not found or not executable) closes the pipes created above.
+	// The error must be returned right away. Otherwise the closed pipes are used below and the
+	// real reason is hidden behind a misleading 'file already closed' error.
+	err = cmd.Start()
+	if err != nil {
+		return nil, tracederrors.TracedErrorf(
+			"Unable to start command '%s' on '%s': %w",
+			commandJoined,
+			hostDescription,
+			err,
+		)
+	}
 
 	if writeStdin {
 		bytesToWrite := []byte(options.StdinString)
@@ -308,11 +319,9 @@ func RunCommandAndGetStdoutAsIoReadCloser(ctx context.Context, options *paramete
 
 	err = cmd.Start()
 	if err != nil {
-		err = stdout.Close()
-		if err != nil {
-			return nil, tracederrors.TracedErrorf("Close stdout reader after start of command failed: %w", err)
-		}
-		return nil, tracederrors.TracedErrorf("Failed to start command: %w", err)
+		// A failing start already closes the stdout pipe.
+		// Closing it again would fail with 'file already closed' and hide the real error.
+		return nil, tracederrors.TracedErrorf("Failed to start command '%s': %w", fullCommandJoined, err)
 	}
 
 	var waitOnce sync.Once
@@ -377,11 +386,9 @@ func RunCommandAndGetStdinAsIoWriteCloser(ctx context.Context, options *paramete
 
 	err = cmd.Start()
 	if err != nil {
-		err = stdin.Close()
-		if err != nil {
-			return nil, tracederrors.TracedErrorf("Close stdin writer after start of command failed: %w", err)
-		}
-		return nil, tracederrors.TracedErrorf("Failed to start command: %w", err)
+		// A failing start already closes the stdin pipe.
+		// Closing it again would fail with 'file already closed' and hide the real error.
+		return nil, tracederrors.TracedErrorf("Failed to start command '%s': %w", fullCommandJoined, err)
 	}
 
 	// Wait for the command in a goroutine and capture the exit error.

@@ -18,6 +18,13 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - [`commandexecutorpowershelloo`](commandexecutorpowershelloo/README.md)
 - The [`commandexecutorinterfaces`](commandexecutorinterfaces/README.md) package defines the core interfaces.
 
+## Error handling
+
+- A command which can not be started (e.g. the executable is not found or is not executable) returns an error which names the command and wraps the original error of the operating system.
+    - The error must not be a follow-up error caused by already closed pipes (e.g. `read |0: file already closed`) which hides the real reason.
+    - This applies to `RunCommand`, `RunCommandAndGetStdoutAsIoReadCloser` and `RunCommandAndGetStdinAsIoWriteCloser` of [`commandexecutorexec`](commandexecutorexec/README.md) and therefore to [`commandexecutorexecoo`](commandexecutorexecoo/README.md).
+    - All implementations report a command which does not exist as an error, see `Test_CommandNotFound`.
+
 ## Security
 
 - Calling exec with unchecked user input leads to security issues.
