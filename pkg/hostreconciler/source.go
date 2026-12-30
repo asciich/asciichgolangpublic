@@ -14,6 +14,13 @@ type Source interface {
 	// Returns an empty slice (and no error) if no network interfaces are configured.
 	GetNetworkInterfaces(ctx context.Context) ([]NetworkInterface, error)
 
+	// GetIPv6Enabled returns the desired IPv6 state of the whole host ('network.ipv6_enabled'):
+	//   - nil (and no error) if it is not configured. IPv6 is then left untouched.
+	//   - a pointer to true if IPv6 has to be enabled.
+	//   - a pointer to false if IPv6 has to be disabled.
+	// The change is always permanent (it survives a reboot).
+	GetIPv6Enabled(ctx context.Context) (*bool, error)
+
 	// GetBeforeScript returns the shell commands to execute after the packages are installed
 	// and before the hostname, network, KVM and docker compose are applied to the host.
 	// Returns an empty slice (and no error) if no before_script is configured.

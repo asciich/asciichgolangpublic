@@ -22,6 +22,7 @@ The focus is on ease of use and developer speed instead of algorithm speed and c
 * [pgp](pkg/pgp/):
 	* [gnupgutils](pkg/pgp/gnupgutils/): Handle GnuPG.
 * [helmutils](pkg/helmutils/): Work with helm and helmcharts.
+* [hostreconciler](pkg/hostreconciler/): Reconcile a host (VM or physical host).
 * [httputils](pkg/httputils/): High level easy to use HTTP client and testserver.
 * [installutils](pkg/installutils/): Install binaries from various sources (URL, archive or local file).
 * [kindutils](pkg/kubernetesutils/kindutils/): Handle KinD/ Kubernetes in Docker.
