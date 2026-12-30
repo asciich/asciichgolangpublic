@@ -7,6 +7,7 @@ This document extends the [AGENTS.md](/AGENTS.md).
 ## Implementation
 
 - The `Pdf2Text(ctx context.Context, pdfPath string) (string, error)` reads the PDF and returns its content as text.
+    - Text inside form XObjects is included. PDFs merged by `gopdf` draw the original pages as form XObjects, so this is required to read back the result of `Concat`.
 - The `ContainsPhoneNumber(ctx context.Context, pdfPath string) (bool, error)` reads the PDF and returns `true` if it contains a phone number, `false` otherwise.
     - The text of the PDF is extracted using `Pdf2Text`.
     - The phone number detection is done by `ContainsPhoneNumber` of the [textutils](../../textutils/README.md) package. The supported notations are defined in the [textutils specifications](../../textutils/textutils.spec.md). The detection is not reimplemented in `pdfutils`.

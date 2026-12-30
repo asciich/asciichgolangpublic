@@ -12,6 +12,7 @@ import (
 // Pdf2Text reads the PDF file at pdfPath on localhost and returns its content as plain text.
 //
 // Pages are separated by a newline. PDFs without a text layer (e.g. scans) return an empty string.
+// Text inside form XObjects (e.g. pages merged by gopdf) is included.
 // No root privileges are required.
 func Pdf2Text(ctx context.Context, pdfPath string) (string, error) {
 	if pdfPath == "" {
@@ -44,6 +45,16 @@ func Pdf2Text(ctx context.Context, pdfPath string) (string, error) {
 		text, err := page.GetPlainText(fonts)
 		if err != nil {
 			return "", tracederrors.TracedErrorf("Unable to extract text of page '%d' of PDF '%s': %w", i, pdfPath, err)
+		}
+
+		// Pages created by merging tools (e.g. gopdf) draw the original page as form XObject.
+		formText := extractXObjectText(page.V.Key("Contents"), page.Resources(), false, 0)
+		if formText != "" {
+			if text != "" && !strings.HasSuffix(text, "\n") {
+				text += "\n"
+			}
+
+			text += formText
 		}
 
 		pages = append(pages, text)
