@@ -26,6 +26,10 @@ func (s *kvmTestSource) GetNetworkInterfaces(ctx context.Context) ([]hostreconci
 	return []hostreconciler.NetworkInterface{}, nil
 }
 
+func (s *kvmTestSource) GetDisableIPv6(ctx context.Context) (bool, error) {
+	return false, nil
+}
+
 func (s *kvmTestSource) GetBeforeScript(ctx context.Context) ([]string, error) {
 	return s.beforeScript, nil
 }

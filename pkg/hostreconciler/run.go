@@ -23,6 +23,8 @@ import (
 // - Runs the 'before_script' entries. The packages are already installed at this point.
 // If one entry fails, the following steps are not applied to the host.
 // - Applies the desired hostname.
+// - Disables IPv6 permanently if requested ('network.disable_ipv6', see linuxutils.DisableIpV6).
+// This happens before the network interfaces, so bridges are created with IPv6 already disabled.
 // - Reconciles all desired network interfaces:
 //   - Deactivates offloading if requested (see networkcardutils.DeactivateOffloading).
 //   - Ensures the layer 2 bridge exists if requested (see networkcardutils.CreateLayer2Bridge).
@@ -33,14 +35,14 @@ import (
 //
 // - Ensures all services of the docker compose projects are up (one project after the other).
 //
-// Reconciliation is additive: Removed packages, bridges, offloading settings, KVM settings or whole docker compose projects are NOT reverted.
+// Reconciliation is additive: Removed packages, bridges, offloading settings, IPv6 settings, KVM settings or whole docker compose projects are NOT reverted.
 // Services removed from an existing docker compose file are removed (orphans).
 //
 // Only changes which differ from the desired state are applied, so it is safe
 // to call this function repeatedly (idempotent). Exception: The 'before_script' entries
 // are executed on every call and must be idempotent themselves.
 //
-// Requires root privileges if packages are to be installed, at least one network interface action or at least one KVM action is configured.
+// Requires root privileges if packages are to be installed, IPv6 is to be disabled, at least one network interface action or at least one KVM action is configured.
 // Requires access to the docker daemon if at least one docker compose project is configured.
 func ReconcileOnce(ctx context.Context, source Source, options *hostreconcileroptions.RunOptions) error {
 	if source == nil {
@@ -79,6 +81,11 @@ func ReconcileOnce(ctx context.Context, source Source, options *hostreconcilerop
 	}
 
 	err = validateNetworkInterfaces(networkInterfaces)
+	if err != nil {
+		return err
+	}
+
+	disableIPv6, err := source.GetDisableIPv6(ctx)
 	if err != nil {
 		return err
 	}
@@ -127,6 +134,11 @@ func ReconcileOnce(ctx context.Context, source Source, options *hostreconcilerop
 		return err
 	}
 
+	err = checkIPv6Privileges(ctx, disableIPv6)
+	if err != nil {
+		return err
+	}
+
 	// Packages are installed first, so the before_script and all later steps
 	// (e.g. 'docker.io' for the compose deployments) can rely on them:
 	err = reconcilePackages(ctx, packagesConfig)
@@ -142,6 +154,12 @@ func ReconcileOnce(ctx context.Context, source Source, options *hostreconcilerop
 
 	// Apply the desired state:
 	err = reconcileHostname(ctx, hostname)
+	if err != nil {
+		return err
+	}
+
+	// IPv6 is disabled before the network interfaces are reconciled so new interfaces (e.g. bridges) are created with IPv6 disabled.
+	err = reconcileIPv6(ctx, disableIPv6)
 	if err != nil {
 		return err
 	}

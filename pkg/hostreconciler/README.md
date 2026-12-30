@@ -45,6 +45,7 @@ kvm:
   start: true
   enable: true
 network:
+  disable_ipv6: true
   interfaces:
     - name: enp0
       layer2_bridge: br0
@@ -74,6 +75,7 @@ services:
 | `kvm.start`                                   | `bool`     |    ❌    | `false` | Install the KVM packages and ensure `libvirtd` is running.                                      |
 | `kvm.enable`                                  | `bool`     |    ❌    | `false` | Install the KVM packages and ensure `libvirtd` is started on boot.                              |
 | `network`                                     | `object`   |    ❌    |         | Network configuration of the host.                                                              |
+| `network.disable_ipv6`                        | `bool`     |    ❌    | `false` | Disable IPv6 on the whole host. Always permanent: the change survives a reboot.                 |
 | `network.interfaces`                          | `list`     |    ❌    |         | Desired configuration of network interfaces (network cards).                                    |
 | `network.interfaces[].name`                   | `string`   |    ✅    |         | Name of the network card, e.g. `enp0` (max. 15 characters).                                     |
 | `network.interfaces[].layer2_bridge`          | `string`   |    ❌    |         | Layer 2 bridge to create with this network card attached, e.g. `br0`.                           |
@@ -82,13 +84,14 @@ services:
 ## Order of a reconcile run
 
 1. Read and validate the whole config (`host.yaml` and `docker_compose/`). If it's invalid, nothing is executed or changed.
-2. Check root privileges if `packages.system.install` is not empty, or if `kvm.start` or `kvm.enable` is set. If they are missing, nothing is executed or changed.
+2. Check root privileges if `packages.system.install` is not empty, or if `network.disable_ipv6` is `true`, or if `kvm.start` or `kvm.enable` is set. If they are missing, nothing is executed or changed.
 3. Reconcile `packages`. If a package can't be installed, the following steps are not executed.
 4. Run `before_script`. If an entry fails, the following steps are not executed.
 5. Apply `hostname`.
-6. Reconcile `network.interfaces`.
-7. Reconcile `kvm`.
-8. Reconcile the `docker_compose/` deployments (one after the other).
+6. Apply `network.disable_ipv6`.
+7. Reconcile `network.interfaces`.
+8. Reconcile `kvm`.
+9. Reconcile the `docker_compose/` deployments (one after the other).
 
 ### `packages.system.install`
 
@@ -158,6 +161,24 @@ before_script:
     touch /opt/example/marker
 ```
 
+### `network.disable_ipv6`
+
+Reconciled using `DisableIpV6` of [linuxutils](../osutils/linuxutils/README.md) with `Persistent` set:
+
+- Disables IPv6 on the **whole host** (all existing and all future network interfaces). It is therefore set directly in `network` and not per entry of `network.interfaces`.
+- **Always permanent:** The change is applied instantly and also written to `/etc/sysctl.d/99-disable-ipv6.conf`, so it survives a reboot. There is no runtime-only mode.
+- Works on Debian derivates (e.g. raspbian) and on Arch Linux.
+- Applied **before** `network.interfaces`, so bridges like `br0` are created with IPv6 already disabled.
+- Requires root privileges. They are checked before anything is executed or changed.
+- Idempotent: If IPv6 is already disabled and the sysctl file is up to date, nothing is changed.
+
+Example:
+
+```yaml
+network:
+  disable_ipv6: true
+```
+
 ### `network.interfaces[].deactivate_offloading`
 
 Reconciled using `DeactivateOffloading` of [networkcardutils](../netutils/networkcardutils/README.md):
@@ -211,11 +232,12 @@ Every deployment is reconciled using `UpByComposeYamlPath` of [commandexecutordo
 
 - Linux.
 - `bash` (only if `before_script` is configured).
-- Root privileges (only if `packages.system.install` is not empty, or at least one network interface has `layer2_bridge` or `deactivate_offloading: true`, or `kvm.start` or `kvm.enable` is `true`).
+- Root privileges (only if `packages.system.install` is not empty, or `network.disable_ipv6` is `true`, or at least one network interface has `layer2_bridge` or `deactivate_offloading: true`, or `kvm.start` or `kvm.enable` is `true`).
 - `packages.system.install`:
     - A supported package manager (`apt-get`, `pacman` or `yay`).
     - Access to the package servers, but only if at least one package is missing.
     - For URLs: `curl` or `wget`, `dpkg-query` (`.deb`) or `pacman` (`.pkg.tar.*`), and `https` access to the host of the URL, but only if the package is not installed in the requested version.
+- `disable_ipv6`: A Debian derivate (e.g. raspbian) or Arch Linux, which read `/etc/sysctl.d/*.conf` at boot.
 - `layer2_bridge`: An active and enabled `systemd-networkd`.
 - `deactivate_offloading`: systemd/udev (existing `/etc/systemd/network/` directory).
 - `kvm`:
@@ -238,8 +260,9 @@ Performed for the whole config before anything is executed or changed:
 - `layer2_bridge` (if set) is a valid interface name and differs from `name`.
 - A layer 2 bridge is used by only one network interface.
 - Nested bridges (a configured `layer2_bridge` also listed as `name`) are not supported.
+- `network.disable_ipv6` (if set) is a boolean.
 - `kvm.start` and `kvm.enable` (if set) are booleans.
-- Root privileges are available if `packages.system.install` is not empty, or if `kvm.start` or `kvm.enable` is `true`.
+- Root privileges are available if `packages.system.install` is not empty, or if `network.disable_ipv6`, `kvm.start` or `kvm.enable` is `true`.
 - Every deployment directory name is a valid docker compose project name.
 - Every deployment directory contains exactly one compose file which is valid YAML.
 - A top level `name` in a compose file (if set) equals its deployment directory name.
@@ -248,6 +271,7 @@ Performed for the whole config before anything is executed or changed:
 ℹ️ Reconciliation is **additive**:
 
 - Removing a package or URL from `packages.system.install` (or the whole `packages` section) does **not** uninstall it.
+- Removing `network.disable_ipv6` or setting it to `false` does **not** re-enable IPv6. To re-enable it, delete `/etc/sysctl.d/99-disable-ipv6.conf` and set `net.ipv6.conf.all.disable_ipv6` and `net.ipv6.conf.default.disable_ipv6` back to `0` manually.
 - Removing `layer2_bridge` (or the whole entry) does **not** remove the bridge from the host.
 - Removing `deactivate_offloading` or setting it to `false` does **not** reactivate offloading.
 - Removing `kvm.start` or setting it to `false` does **not** stop `libvirtd`.

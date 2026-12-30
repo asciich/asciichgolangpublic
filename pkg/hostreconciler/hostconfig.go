@@ -92,6 +92,11 @@ func validatePackagesInstall(ctx context.Context, install []string) error {
 
 // networkConfig represents the optional 'network' section of the host.yaml file.
 type networkConfig struct {
+	// If true, IPv6 is disabled on the whole host (all current and future network interfaces).
+	// The change is applied instantly and is always permanent: it survives a reboot.
+	// If false, IPv6 is left untouched (it is NOT re-enabled).
+	DisableIPv6 bool `yaml:"disable_ipv6"`
+
 	Interfaces []NetworkInterface `yaml:"interfaces"`
 }
 
