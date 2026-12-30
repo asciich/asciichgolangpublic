@@ -11,6 +11,7 @@ OperatingSystem related implementations.
 
 * [linuxutils](./linuxutils/): Linux-specific utilities.
     * [archlinuxutils](./linuxutils/archlinuxutils/): Arch Linux specific utilities.
+* [osutilsoption](./osutilsoption/): Options structs used by the `osutils` packages.
 * [unixfilepermissionsutils](./unixfilepermissionsutils/): Convert human readable file permissions (also known as mode) into values and back.
 
 ## Specifications
