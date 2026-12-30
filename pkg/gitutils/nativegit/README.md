@@ -12,6 +12,10 @@ This is the **native** implementation that uses Go's native git libraries. For r
 
 All functions in this package are also available as convenience functions in the parent [`gitutils`](../README.md) package.
 
+- [`Clone`](clone.go): Clone a repository by URL (or path) into a given output directory.
+- [`InitializeEmptyGitRepository`](initrepo.go): Initialize an empty git repository.
+- [`GetRepositoryRootPathByPath`](initrepo.go): Get the root path of the repository containing a path.
+
 ## Specifications
 
 For specifications see [gitutils.spec.md](../gitutils.spec.md).
