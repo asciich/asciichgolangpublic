@@ -6,7 +6,6 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/containerinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockeroptions"
-	"github.com/asciich/asciichgolangpublic/pkg/hostsutils/commandexecutorhost"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
@@ -41,14 +40,7 @@ func RunContainer(ctx context.Context, commandExecutor commandexecutorinterfaces
 
 	logging.LogInfoByCtxf(ctx, "Run container '%s' using image '%s' started.", containerName, imageName)
 
-	host, err := commandexecutorhost.GetCommandExecutorHostByCommandExecutor(commandExecutor)
-	if err != nil {
-		return nil, err
-	}
-
-	docker := NewCommandExecutorDocker()
-
-	err = docker.SetHost(host)
+	docker, err := NewCommandExecutorDocker(commandExecutor)
 	if err != nil {
 		return nil, err
 	}

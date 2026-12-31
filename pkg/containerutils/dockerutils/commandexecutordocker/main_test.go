@@ -16,7 +16,7 @@ import (
 func TestMain(m *testing.M) {
 	ctx := contextutils.ContextVerbose()
 
-	docker, err := commandexecutordocker.GetLocalCommandExecutorDocker()
+	docker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Unable to get local docker: %v\n", err)
 		os.Exit(1)

@@ -94,7 +94,9 @@ func parseMounts(mountStrings []string) ([]mount.Mount, error) {
 	return mounts, nil
 }
 
-func (d *Docker) GetDeepCopyAsDocker() dockerinterfaces.Docker {
+// GetDeepCopy returns a copy of the Docker.
+// Docker holds no state, so a new instance is returned.
+func (d *Docker) GetDeepCopy() dockerinterfaces.Docker {
 	return &Docker{}
 }
 

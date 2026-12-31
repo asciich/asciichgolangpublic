@@ -33,7 +33,7 @@ func GetDockerOnHost(host hostsutilsinterfaces.Host) (docker dockerinterfaces.Do
 		return nil, tracederrors.TracedErrorNil("host")
 	}
 
-	return commandexecutordocker.GetCommandExecutorDockerOnHost(host)
+	return commandexecutordocker.NewCommandExecutorDocker(host)
 }
 
 func GetDockerOnLocalHost() (dockerinterfaces.Docker, error) {

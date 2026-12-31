@@ -47,7 +47,7 @@ func (c *CommandExecutorDockerContainer) GetDeepCopy() commandexecutorinterfaces
 	}
 
 	if c.docker != nil {
-		ret.docker = c.docker.GetDeepCopyAsDocker()
+		ret.docker = c.docker.GetDeepCopy()
 	}
 
 	return ret

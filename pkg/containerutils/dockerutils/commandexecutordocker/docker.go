@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorbashoo"
+	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorexecoo"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorgeneric"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandexecutorinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/commandexecutor/commandoutput"
@@ -18,115 +18,66 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockerinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/containerutils/dockerutils/dockeroptions"
 	"github.com/asciich/asciichgolangpublic/pkg/contextutils"
-	"github.com/asciich/asciichgolangpublic/pkg/datatypes"
 	"github.com/asciich/asciichgolangpublic/pkg/datatypes/stringsutils"
-	"github.com/asciich/asciichgolangpublic/pkg/hostsutils"
-	"github.com/asciich/asciichgolangpublic/pkg/hostsutils/commandexecutorhost"
-	"github.com/asciich/asciichgolangpublic/pkg/hostsutils/hostsutilsinterfaces"
 	"github.com/asciich/asciichgolangpublic/pkg/logging"
 	"github.com/asciich/asciichgolangpublic/pkg/parameteroptions"
 	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
 )
 
+// CommandExecutorDocker implements the Docker interface by running the docker CLI using a command executor.
+//
+// It is intentionally not a CommandExecutor itself: The Docker interface requires
+// GetDeepCopy() to return a Docker, which conflicts with the GetDeepCopy() of the CommandExecutor interface.
+// The containers (CommandExecutorDockerContainer) are the CommandExecutors.
 type CommandExecutorDocker struct {
-	commandexecutorgeneric.CommandExecutorBase
-	host hostsutilsinterfaces.Host
+	commandExecutor commandexecutorinterfaces.CommandExecutor
 }
 
-func GetCommandExecutorDocker(commandExecutor commandexecutorinterfaces.CommandExecutor) (docker dockerinterfaces.Docker, err error) {
+func NewCommandExecutorDocker(commandExecutor commandexecutorinterfaces.CommandExecutor) (docker dockerinterfaces.Docker, err error) {
 	if commandExecutor == nil {
 		return nil, tracederrors.TracedErrorNil("commandExecutor")
 	}
 
-	ret := NewCommandExecutorDocker()
-
-	isRunningOnLocalhost, err := commandExecutor.IsRunningOnLocalhost()
-	if err != nil {
-		return nil, err
-	}
-
-	if !isRunningOnLocalhost {
-		hostDescription, err := commandExecutor.GetHostDescription()
-		if err != nil {
-			return nil, err
-		}
-
-		return nil, tracederrors.TracedErrorf(
-			"Not implemented for command executor running on '%s'.",
-			hostDescription,
-		)
-	}
-
-	host, err := hostsutils.GetLocalCommandExecutorHost()
-	if err != nil {
-		return nil, err
-	}
-
-	err = ret.SetHost(host)
-	if err != nil {
-		return nil, err
-	}
-
-	return ret, err
-}
-
-func GetCommandExecutorDockerOnHost(host hostsutilsinterfaces.Host) (docker dockerinterfaces.Docker, err error) {
-	if host == nil {
-		return nil, tracederrors.TracedErrorNil("host")
-	}
-
-	ret := NewCommandExecutorDocker()
-
-	err = ret.SetHost(host)
-	if err != nil {
-		return nil, err
+	ret := &CommandExecutorDocker{
+		commandExecutor: commandExecutor,
 	}
 
 	return ret, nil
 }
 
-func GetLocalCommandExecutorDocker() (docker dockerinterfaces.Docker, err error) {
-	return GetCommandExecutorDocker(commandexecutorbashoo.Bash())
+func NewLocalCommandExecutorDocker() (docker dockerinterfaces.Docker, err error) {
+	return NewCommandExecutorDocker(commandexecutorexecoo.Exec())
 }
 
-func NewCommandExecutorDocker() (c *CommandExecutorDocker) {
-	return new(CommandExecutorDocker)
-}
+// GetDeepCopy returns a deep copy of the CommandExecutorDocker.
+//
+// The wrapped command executor is deep copied as well, so the copy shares no state with the original.
+// If no command executor is set, the copy has none either. GetCommandExecutor then returns an error, like on the original.
+func (c *CommandExecutorDocker) GetDeepCopy() dockerinterfaces.Docker {
+	ret := &CommandExecutorDocker{}
 
-func (c *CommandExecutorDocker) GetDeepCopy() commandexecutorinterfaces.CommandExecutor {
-	ret := NewCommandExecutorDocker()
-
-	if c.host != nil {
-		panic("use c.commandExecutor instead of c.host")
+	if c.commandExecutor != nil {
+		ret.commandExecutor = c.commandExecutor.GetDeepCopy()
 	}
 
 	return ret
 }
 
-func (c *CommandExecutorDocker) GetDeepCopyAsDocker() dockerinterfaces.Docker {
-	return c.GetDeepCopy().(*CommandExecutorDocker)
+func (c *CommandExecutorDocker) GetCPUArchitecture(ctx context.Context) (string, error) {
+	commandExecutor, err := c.GetCommandExecutor()
+	if err != nil {
+		return "", err
+	}
+
+	return commandExecutor.GetCPUArchitecture(ctx)
 }
 
 func (c *CommandExecutorDocker) GetCommandExecutor() (commandExecutor commandexecutorinterfaces.CommandExecutor, err error) {
-	host, err := c.GetHost()
-	if err != nil {
-		return nil, err
+	if c.commandExecutor == nil {
+		return nil, tracederrors.TracedError("commandExecutor not set")
 	}
 
-	commandExecutorHost, ok := host.(*commandexecutorhost.CommandExecutorHost)
-	if !ok {
-		typeString, err := datatypes.GetTypeName(host)
-		if err != nil {
-			return nil, err
-		}
-
-		return nil, tracederrors.TracedErrorf(
-			"Only available for commandExecutorHost but got '%s'",
-			typeString,
-		)
-	}
-
-	return commandExecutorHost, nil
+	return c.commandExecutor, nil
 }
 
 func (c *CommandExecutorDocker) GetContainerById(id string) (containerinterfaces.Container, error) {
@@ -167,25 +118,13 @@ func (c *CommandExecutorDocker) GetContainerByName(containerName string) (docker
 	return ret, nil
 }
 
-func (c *CommandExecutorDocker) GetHost() (host hostsutilsinterfaces.Host, err error) {
-	if c.host == nil {
-		return nil, tracederrors.TracedError("host not set")
-	}
-
-	return c.host, nil
-}
-
 func (c *CommandExecutorDocker) GetHostDescription() (hostDescription string, err error) {
-	host, err := c.GetHost()
+	host, err := c.GetCommandExecutor()
 	if err != nil {
 		return "", err
 	}
 
 	return host.GetHostDescription()
-}
-
-func (c *CommandExecutorDocker) IsHostSet() (isSet bool) {
-	return c.host != nil
 }
 
 func (c *CommandExecutorDocker) KillContainerByName(ctx context.Context, name string) (err error) {
@@ -360,16 +299,6 @@ func (c *CommandExecutorDocker) RunContainer(ctx context.Context, runOptions *do
 	}
 
 	return startedContainer, nil
-}
-
-func (c *CommandExecutorDocker) SetHost(host hostsutilsinterfaces.Host) (err error) {
-	if host == nil {
-		return tracederrors.TracedError("host not set")
-	}
-
-	c.host = host
-
-	return nil
 }
 
 func (c *CommandExecutorDocker) ListContainers(ctx context.Context) ([]containerinterfaces.Container, error) {

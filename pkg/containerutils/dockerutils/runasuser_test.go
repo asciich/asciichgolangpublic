@@ -45,7 +45,7 @@ func getNativeContainer(ctx context.Context, t *testing.T, imageName string) con
 func getCommandExecutorContainer(ctx context.Context, t *testing.T, imageName string) containerinterfaces.Container {
 	const name = "test-runasuser"
 
-	docker, err := commandexecutordocker.GetLocalCommandExecutorDocker()
+	docker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
 	require.NoError(t, err)
 
 	container, err := docker.GetContainerByName(name)
