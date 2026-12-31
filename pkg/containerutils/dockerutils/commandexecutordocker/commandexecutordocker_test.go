@@ -71,7 +71,7 @@ func Test_RunContainer(t *testing.T) {
 		ctx := getCtx()
 		const containerName = "test-run-container-start"
 
-		docker, err := commandexecutordocker.GetLocalCommandExecutorDocker()
+		docker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
 		require.NoError(t, err)
 
 		defer docker.RemoveContainer(ctx, containerName, &dockeroptions.RemoveOptions{Force: true})
@@ -104,7 +104,7 @@ func Test_RunContainer(t *testing.T) {
 		ctx := getCtx()
 		const containerName = "test-run-container-exec"
 
-		docker, err := commandexecutordocker.GetLocalCommandExecutorDocker()
+		docker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
 		require.NoError(t, err)
 
 		defer docker.RemoveContainer(ctx, containerName, &dockeroptions.RemoveOptions{Force: true})
@@ -126,7 +126,7 @@ func Test_RunContainer(t *testing.T) {
 		ctx := getCtx()
 		const containerName = "test-run-container-replace"
 
-		docker, err := commandexecutordocker.GetLocalCommandExecutorDocker()
+		docker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
 		require.NoError(t, err)
 
 		defer docker.RemoveContainer(ctx, containerName, &dockeroptions.RemoveOptions{Force: true})

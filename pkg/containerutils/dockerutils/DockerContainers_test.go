@@ -46,7 +46,7 @@ func getRunningDockerContainerToTest(t *testing.T, implementationName string, co
 
 func getDockerContainerToTest(t *testing.T, implementationName string, containerName string) (containerinterfaces.Container, dockerinterfaces.Docker) {
 	if implementationName == "commandExectuorDockerContainer" {
-		docker, err := commandexecutordocker.GetLocalCommandExecutorDocker()
+		docker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
 		require.NoError(t, err)
 
 		container, err := docker.GetContainerByName(containerName)

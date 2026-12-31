@@ -19,7 +19,7 @@ func TestGetContainerStateSatus(t *testing.T) {
 	t.Run("nonexisting container", func(t *testing.T) {
 		ctx := getCtx()
 
-		commandExectuorDocker, err := commandexecutordocker.GetLocalCommandExecutorDocker()
+		commandExectuorDocker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
 		require.NoError(t, err)
 
 		c, err := commandExectuorDocker.GetContainerByName("this-container-does-not-exist")
@@ -39,14 +39,19 @@ func Test_ContainerIsACommandExecutor(t *testing.T) {
 	// It should be possible to run commands in a container in the same way as other CommandExectuors.
 	// This test validates a container fullfils the CommandExecutor interface:
 
-	var commandExecutor commandexecutorinterfaces.CommandExecutor
+	docker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
+	require.NoError(t, err)
 
-	commandExecutor = commandexecutordocker.NewCommandExecutorDocker()
+	container, err := docker.GetContainerByName("testcontainer")
+	require.NoError(t, err)
+
+	commandExecutor, ok := container.(commandexecutorinterfaces.CommandExecutor)
+	require.True(t, ok)
 	require.NotNil(t, commandExecutor)
 }
 
 func TestParentSet(t *testing.T) {
-	docker, err := commandexecutordocker.GetLocalCommandExecutorDocker()
+	docker, err := commandexecutordocker.NewLocalCommandExecutorDocker()
 	require.NoError(t, err)
 	require.NotNil(t, docker)
 

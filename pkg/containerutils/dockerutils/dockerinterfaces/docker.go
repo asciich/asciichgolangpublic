@@ -11,11 +11,12 @@ import (
 type Docker interface {
 	ContainerExists(ctx context.Context, name string) (bool, error)
 
-	GetDeepCopyAsDocker() Docker
+	GetDeepCopy() Docker
 
 	GetContainerByName(name string) (containerinterfaces.Container, error)
 	GetImageByName(name string) (containerinterfaces.Image, error)
 	GetHostDescription() (string, error)
+	GetCPUArchitecture(ctx context.Context) (string, error)
 
 	ImageExists(ctx context.Context, name string) (bool, error)
 

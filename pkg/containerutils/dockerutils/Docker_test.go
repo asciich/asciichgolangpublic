@@ -18,7 +18,7 @@ import (
 
 func getDockerImplementationByName(implementationName string) (docker dockerinterfaces.Docker) {
 	if implementationName == "commandExecutorDocker" {
-		return mustutils.Must(commandexecutordocker.GetLocalCommandExecutorDocker())
+		return mustutils.Must(commandexecutordocker.NewLocalCommandExecutorDocker())
 	}
 
 	if implementationName == "nativeDocker" {
