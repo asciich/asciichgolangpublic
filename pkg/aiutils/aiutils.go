@@ -66,6 +66,8 @@ func ConcatFilesToKnowledgeFile(ctx context.Context, sourcePaths []string) (stri
 			ret.WriteString("\n")
 		}
 		fmt.Fprintf(ret, "----- %s end -----\n", f)
+
+		logging.LogInfoByCtxf(ctx, "Added file %s.", f)
 	}
 
 	logging.LogInfoByCtxf(ctx, "Concat files to knowledge file finished. Included %d files.", len(files))
