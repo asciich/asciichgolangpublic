@@ -8,3 +8,8 @@ which makes it very flexible.
 
 When dealing with locally available repositories it's recommended to use the [`localgitoo`](../localgitoo/README.md) package
 which uses go build in git functionality instead.
+
+## Functions
+
+- [`Clone`](clone.go): Clone a repository by URL (or path) into a given output directory using the given command executor.
+- [`GetRepositoryRootPathByPath`](reporoot.go): Get the root path of the repository containing a path.

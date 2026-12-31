@@ -17,6 +17,11 @@ This document extends the [AGENTS.md](/AGENTS.md).
     - For every convenience function add a well commented `Example_<function>_test.go` containing a test for documentation purposes how to use the function
 - Generic functions like repository path operations which do not require network or file access are implemented in the subpackage [`gitgeneric`](gitgeneric/README.md).
 - For the inmemory representation use appropriate Go types from the standard library.
+- The `Clone(ctx context.Context, options *gitparameteroptions.CloneOptions) (gitinterfaces.GitRepository, error)` clones a repository with the given `options`.
+    - `CloneOptions.Url` is the URL (e.g. of a github repository) or local path of the repository to clone.
+    - `CloneOptions.OutputDir` is the directory to clone into. It is created if it does not exist.
+    - `Clone` is idempotent: If `OutputDir` already contains a git repository nothing is cloned and the existing repository is returned.
+    - The `Url` is not logged since it can contain credentials.
 
 ## Tests
 

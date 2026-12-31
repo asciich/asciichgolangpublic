@@ -20,6 +20,10 @@ This package follows the dual-implementation pattern described in [AGENTS.md](/A
 - [`nativegit`](nativegit/README.md): Uses native Go git libraries for local execution
 - [`commandexecutorgit`](commandexecutorgit/README.md): Uses git shell commands for remote execution
 
+## Examples
+
+* [Example_Clone_test.go](Example_Clone_test.go): Clone a repository (e.g. hosted on github) by its URL into a given output directory using `Clone`.
+
 ## Specifications
 
 For specifications see [gitutils.spec.md](gitutils.spec.md)

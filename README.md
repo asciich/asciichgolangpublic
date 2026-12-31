@@ -12,6 +12,7 @@ The focus is on ease of use and developer speed instead of algorithm speed and c
 * [commandexecutor](pkg/commandexecutor/): Run arbitrary shell commands ([exec](pkg/commandexecutor/commandexecutorexecoo/), [bash](pkg/commandexecutor/commandexecutorbashoo/), [powershell](pkg/commandexecutor/commandexecutorpowershelloo/)).
 * [containerutils](pkg/containerutils/): Work with containers.
 	* [containerimagehandler](pkg/containerutils/containerimagehandler/): Handle container images without the need of a container runtime (e.g. no Docker required.)
+	* [dockerutils](pkg/containerutils/dockerutils/) Work with Docker.
 * [datatypes](pkg/datatypes/):
 	* [pointerutils](pkg/datatypes/pointerutils/): Helper functions to handle pointer or get pointers from datatypes, useful to initialize structs directly with pointer values.
 * [fluxutils](pkg/fluxutils/): Work with FluxCD.
@@ -19,11 +20,12 @@ The focus is on ease of use and developer speed instead of algorithm speed and c
 	* [jsonutils](pkg/fileformats/jsonutils/): Work with JSON
 	* [yamlutils](pkg/fileformats/yamlutils/): Work with YAML
 * [filesutils](pkg/filesutils/): Work with files.
-* [pgp](pkg/pgp/):
-	* [gnupgutils](pkg/pgp/gnupgutils/): Handle GnuPG.
 * [helmutils](pkg/helmutils/): Work with helm and helmcharts.
 * [hostreconciler](pkg/hostreconciler/): Reconcile a host (VM or physical host).
+* [hostsutils](pkg/hostsutils/): Handle hosts like physical machines and VMs.
 * [httputils](pkg/httputils/): High level easy to use HTTP client and testserver.
+* [gitutils](pkg/gitutils/): Work with GIT version control system.
+	* [gitlabutils](pkg/gitutils/gitlabutils/): Work with Gitlab.
 * [installutils](pkg/installutils/): Install binaries from various sources (URL, archive or local file).
 * [kindutils](pkg/kubernetesutils/kindutils/): Handle KinD/ Kubernetes in Docker.
 * [netutils](pkg/netutils/): Network utilities for various network-related tasks.
@@ -36,6 +38,8 @@ The focus is on ease of use and developer speed instead of algorithm speed and c
 * [kubernetesutils](pkg/kubernetesutils/): Work with K8s/ Kubernetes.
 * [osutils](pkg/osutils/):
 	* [unixfilepermissionsutils](pkg/osutils/unixfilepermissionsutils/): Convert human readable file permissions (also known as mode) into values and back.
+* [pgp](pkg/pgp/):
+	* [gnupgutils](pkg/pgp/gnupgutils/): Handle GnuPG.
 * [pythonutils](pkg/pythonutils/): Work with Python programming language.
 	* [virtualenvutils](pkg/pythonutils/virtualenvutils/): Work with Python's `virtualenv`.
 * [runbook](pkg/runbook/): An easy way to define runbooks (also called workflows in other tools) to automatize tasks step by step.
