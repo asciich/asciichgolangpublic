@@ -1,10 +1,12 @@
 package shellcmd
 
 import (
+	"os"
+
 	"github.com/spf13/cobra"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/shellcmd/bashcmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/shellcmd/croncommandcmd"
-	"os"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/shellcmd/scriptcmd"
 )
 
 func NewShellCmd() *cobra.Command {
@@ -24,6 +26,7 @@ Usage:
 
 		bashcmd.NewBashCmd(),
 		croncommandcmd.NewCronCommandCmd(),
+		scriptcmd.NewScriptCmd(),
 	)
 
 	return cmd
