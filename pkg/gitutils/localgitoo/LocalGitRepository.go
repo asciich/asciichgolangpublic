@@ -67,24 +67,6 @@ func GetLocalGitRepositoryFromDirectory(directory filesinterfaces.Directory) (re
 	return repo, nil
 }
 
-func GetLocalGitRepositoryFromLocalDirectory(localDirectory *files.LocalDirectory) (l *LocalGitRepository, err error) {
-	if localDirectory == nil {
-		return nil, tracederrors.TracedErrorNil("directory")
-	}
-
-	localPath, err := localDirectory.GetLocalPath()
-	if err != nil {
-		return nil, err
-	}
-
-	l, err = GetLocalGitRepositoryByPath(localPath)
-	if err != nil {
-		return nil, err
-	}
-
-	return l, nil
-}
-
 func GetLocalGitRepositoryByPath(path string) (l *LocalGitRepository, err error) {
 	if path == "" {
 		return nil, tracederrors.TracedErrorEmptyString("path")

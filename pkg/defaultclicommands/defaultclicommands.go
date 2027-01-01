@@ -27,6 +27,7 @@ import (
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/monitoringcmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/networkcmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/packagemanagercmd"
+	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/securitycmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/shellcmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/sshcmd"
 	"github.com/asciich/asciichgolangpublic/pkg/defaultclicommands/storagecmd"
@@ -131,6 +132,7 @@ func AddDefaultCommands(rootCmd *cobra.Command) (err error) {
 		monitoringcmd.NewMonitoringCmd(),
 		networkcmd.NewNetworkCmd(),
 		packagemanagercmd.NewPackageManagerCmd(),
+		securitycmd.NewSecurityCmd(),
 		shellcmd.NewShellCmd(),
 		sshcmd.NewSshCmd(),
 		storagecmd.NewStorageCmd(),
