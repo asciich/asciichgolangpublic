@@ -1,6 +1,9 @@
 package ansibleparemeteroptions
 
-import "github.com/asciich/asciichgolangpublic/pkg/tracederrors"
+import (
+	"github.com/asciich/asciichgolangpublic/pkg/datatypes/slicesutils"
+	"github.com/asciich/asciichgolangpublic/pkg/tracederrors"
+)
 
 type RunOptions struct {
 	// Path of the playbook to execute
@@ -33,6 +36,8 @@ func (r *RunOptions) DeepCopy() *RunOptions {
 	ret := new(RunOptions)
 
 	*ret = *r
+
+	ret.Tags = slicesutils.GetDeepCopyOfStringsSlice(r.Tags)
 
 	return ret
 }
